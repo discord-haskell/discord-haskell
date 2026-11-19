@@ -941,7 +941,7 @@ instance FromJSON Message where
                       Nothing -> pure a
                       Just _ -> pure $ a { userIsWebhook = True })
             <*> o .:? "member"
-            <*> o .:? "content" .!= ""
+            <*> o .:  "content"
             <*> o .:? "timestamp" .!= epochTime
             <*> o .:? "edited_timestamp"
             <*> o .:? "tts" .!= False
