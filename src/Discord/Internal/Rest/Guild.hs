@@ -257,6 +257,28 @@ data CreateGuildChannelOpts
     createGuildChannelOptsBitrate :: Maybe Integer
   , createGuildChannelOptsMaxUsers :: Maybe Integer
   , createGuildChannelOptsCategoryId :: Maybe ChannelId }
+  -- | Create a forum channel
+  | CreateGuildChannelOptsForum {
+    createGuildChannelOptsTopic :: Maybe T.Text
+  , createGuildChannelOptsUserMessageRateDelay :: Maybe Integer
+  , createGuildChannelOptsIsNSFW :: Maybe Bool
+  , createGuildChannelOptsCategoryId :: Maybe ChannelId
+  , createGuildChannelOptsAvailableTags :: Maybe [RequestForumTag]
+  , createGuildChannelOptsDefaultReactionEmoji :: Maybe DefaultReaction
+  , createGuildChannelOptsDefaultThreadUserMessageRateDelay :: Maybe Integer
+  , createGuildChannelOptsDefaultSortOrder :: Maybe ForumSortOrder
+  , createGuildChannelOptsDefaultForumLayout :: Maybe ForumLayout
+  , createGuildChannelOptsFlags :: Maybe ChannelFlags }
+  -- | Create a media channel
+  | CreateGuildChannelOptsMedia {
+    createGuildChannelOptsTopic :: Maybe T.Text
+  , createGuildChannelOptsUserMessageRateDelay :: Maybe Integer
+  , createGuildChannelOptsCategoryId :: Maybe ChannelId
+  , createGuildChannelOptsAvailableTags :: Maybe [RequestForumTag]
+  , createGuildChannelOptsDefaultReactionEmoji :: Maybe DefaultReaction
+  , createGuildChannelOptsDefaultThreadUserMessageRateDelay :: Maybe Integer
+  , createGuildChannelOptsDefaultSortOrder :: Maybe ForumSortOrder
+  , createGuildChannelOptsFlags :: Maybe ChannelFlags }
   -- | Create a category
   | CreateGuildChannelOptsCategory
   deriving (Show, Read, Eq, Ord)
@@ -281,6 +303,32 @@ createChannelOptsToJSON name perms opts = objectFromMaybes optsJSON
                           ,"bitrate" .=? createGuildChannelOptsBitrate
                           ,"user_limit" .=? createGuildChannelOptsMaxUsers
                           ,"parent_id" .=? createGuildChannelOptsCategoryId]
+    CreateGuildChannelOptsForum{..} ->
+                          ["name" .== String name
+                          ,"type" .== Number 15
+                          ,"permission_overwrites" .== perms
+                          ,"topic" .=? createGuildChannelOptsTopic
+                          ,"rate_limit_per_user" .=? createGuildChannelOptsUserMessageRateDelay
+                          ,"nsfw" .=? createGuildChannelOptsIsNSFW
+                          ,"parent_id" .=? createGuildChannelOptsCategoryId
+                          ,"available_tags" .=? createGuildChannelOptsAvailableTags
+                          ,"default_reaction_emoji" .=? createGuildChannelOptsDefaultReactionEmoji
+                          ,"default_thread_rate_limit_per_user" .=? createGuildChannelOptsDefaultThreadUserMessageRateDelay
+                          ,"default_sort_order" .=? createGuildChannelOptsDefaultSortOrder
+                          ,"default_forum_layout" .=? createGuildChannelOptsDefaultForumLayout
+                          ,"flags" .=? createGuildChannelOptsFlags]
+    CreateGuildChannelOptsMedia{..} ->
+                          ["name" .== String name
+                          ,"type" .== Number 16
+                          ,"permission_overwrites" .== perms
+                          ,"topic" .=? createGuildChannelOptsTopic
+                          ,"rate_limit_per_user" .=? createGuildChannelOptsUserMessageRateDelay
+                          ,"parent_id" .=? createGuildChannelOptsCategoryId
+                          ,"available_tags" .=? createGuildChannelOptsAvailableTags
+                          ,"default_reaction_emoji" .=? createGuildChannelOptsDefaultReactionEmoji
+                          ,"default_thread_rate_limit_per_user" .=? createGuildChannelOptsDefaultThreadUserMessageRateDelay
+                          ,"default_sort_order" .=? createGuildChannelOptsDefaultSortOrder
+                          ,"flags" .=? createGuildChannelOptsFlags]
     CreateGuildChannelOptsCategory ->
                           ["name" .== String name
                           ,"type" .== Number 4

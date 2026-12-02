@@ -7,6 +7,13 @@ module Discord.Internal.Types.Channel (
     Channel (..)
   , channelIsInGuild
   , VideoQualityMode (..)
+  , ChannelFlag (..)
+  , ChannelFlags (..)
+  , ForumLayout (..)
+  , ForumSortOrder (..)
+  , ForumTag (..)
+  , RequestForumTag (..)
+  , DefaultReaction (..)
   , Overwrite (..)
   , ThreadMetadata (..)
   , ThreadMember (..)
@@ -84,16 +91,6 @@ data Channel
       , channelLastMessage :: Maybe MessageId -- ^ The ID of the last message of the channel
       , channelParentId    :: Maybe ParentId  -- ^ The id of the parent channel (category)
       , channelUserRateLimit :: Integer       -- ^ Seconds before a user can speak again
-      }
-   -- | A store page channel in a guild
-  | ChannelStorePage
-      { channelId          :: ChannelId      -- ^ The id of the channel
-      , channelGuild       :: GuildId        -- ^ The id of the guild
-      , channelName        :: T.Text         -- ^ The name of the channel (2 - 1000 characters)
-      , channelPosition    :: Integer        -- ^ The position of the channel
-      , channelNSFW        :: Bool           -- ^ Is not-safe-for-work
-      , channelPermissions :: [Overwrite]    -- ^ An array of permission 'Overrite's
-      , channelParentId    :: Maybe ParentId -- ^ The id of the parrent channel (category)
       }
   -- | A voice channel in a guild.
   | ChannelVoice
@@ -212,6 +209,58 @@ data Channel
       , channelThreadAppliedTags :: Maybe [Snowflake] -- ^ The ids of the tags applied to the thread, in
                                                       --   forum and media channels
       }
+  -- | The channel in a hub that lists the servers of the hub
+  | ChannelDirectory
+      { channelId          :: ChannelId       -- ^ The id of the channel
+      , channelGuild       :: GuildId         -- ^ The id of the guild
+      , channelName        :: T.Text          -- ^ The name of the channel
+      , channelPosition    :: Integer         -- ^ The position of the channel
+      , channelPermissions :: [Overwrite]     -- ^ An array of permission 'Overwrite's
+      , channelParentId    :: Maybe ParentId  -- ^ The id of the parent channel (category)
+      }
+  -- | A channel that only contains threads, shown as posts
+  | ChannelForum
+      { channelId          :: ChannelId                      -- ^ The id of the channel
+      , channelGuild       :: GuildId                        -- ^ The id of the guild
+      , channelName        :: T.Text                         -- ^ The name of the channel (1 - 100 characters)
+      , channelPosition    :: Integer                        -- ^ The position of the channel
+      , channelPermissions :: [Overwrite]                    -- ^ An array of permission 'Overwrite's
+      , channelNSFW        :: Bool                           -- ^ Is not-safe-for-work
+      , channelTopic       :: T.Text                         -- ^ The guidelines of the channel (0 - 4096 characters)
+      , channelLastMessage :: Maybe MessageId                -- ^ The id of the last thread started in the channel
+      , channelParentId    :: Maybe ParentId                 -- ^ The id of the parent channel (category)
+      , channelUserRateLimit :: Integer                      -- ^ Seconds before a user can start another thread
+      , channelAvailableTags :: Maybe [ForumTag]             -- ^ The tags that can be applied to threads in the channel
+      , channelDefaultReactionEmoji :: Maybe DefaultReaction -- ^ The emoji on the add reaction button of a thread
+      , channelDefaultThreadUserRateLimit :: Maybe Integer   -- ^ The seconds a user waits before sending another
+                                                             --   message in a new thread. Copied to the thread when
+                                                             --   it is created.
+      , channelDefaultSortOrder :: Maybe ForumSortOrder      -- ^ How threads are ordered (Nothing means no
+                                                             --   preference has been set)
+      , channelDefaultForumLayout :: ForumLayout             -- ^ How threads are displayed
+      , channelFlags       :: Maybe ChannelFlags             -- ^ Flags of the channel
+      }
+  -- | A channel that only contains threads, like 'ChannelForum', meant for media
+  | ChannelMedia
+      { channelId          :: ChannelId                      -- ^ The id of the channel
+      , channelGuild       :: GuildId                        -- ^ The id of the guild
+      , channelName        :: T.Text                         -- ^ The name of the channel (1 - 100 characters)
+      , channelPosition    :: Integer                        -- ^ The position of the channel
+      , channelPermissions :: [Overwrite]                    -- ^ An array of permission 'Overwrite's
+      , channelNSFW        :: Bool                           -- ^ Is not-safe-for-work
+      , channelTopic       :: T.Text                         -- ^ The guidelines of the channel (0 - 4096 characters)
+      , channelLastMessage :: Maybe MessageId                -- ^ The id of the last thread started in the channel
+      , channelParentId    :: Maybe ParentId                 -- ^ The id of the parent channel (category)
+      , channelUserRateLimit :: Integer                      -- ^ Seconds before a user can start another thread
+      , channelAvailableTags :: Maybe [ForumTag]             -- ^ The tags that can be applied to threads in the channel
+      , channelDefaultReactionEmoji :: Maybe DefaultReaction -- ^ The emoji on the add reaction button of a thread
+      , channelDefaultThreadUserRateLimit :: Maybe Integer   -- ^ The seconds a user waits before sending another
+                                                             --   message in a new thread. Copied to the thread when
+                                                             --   it is created.
+      , channelDefaultSortOrder :: Maybe ForumSortOrder      -- ^ How threads are ordered (Nothing means no
+                                                             --   preference has been set)
+      , channelFlags       :: Maybe ChannelFlags             -- ^ Flags of the channel
+      }
   -- | A channel of unknown type
   | ChannelUnknownType
       { channelId          :: ChannelId -- ^ The id of the channel
@@ -274,14 +323,6 @@ instance FromJSON Channel where
                     <*> o .:? "last_message_id"
                     <*> o .:? "parent_id"
                     <*> o .:? "rate_limit_per_user" .!= 0
-      6 ->
-        ChannelStorePage <$> o .:  "id"
-                         <*> o .:  "guild_id"
-                         <*> o .:  "name"
-                         <*> o .:  "position"
-                         <*> o .:? "nsfw" .!= False
-                         <*> o .:  "permission_overwrites"
-                         <*> o .:? "parent_id"
       10 -> ChannelNewsThread <$> o.: "id"
                               <*> o .:  "guild_id"
                               <*> o .:? "name"
@@ -332,6 +373,46 @@ instance FromJSON Channel where
                      <*> o .:  "user_limit"
                      <*> o .:? "parent_id"
                      <*> o .:? "topic" .!= ""
+      14 ->
+        ChannelDirectory <$> o .:  "id"
+                         <*> o .:  "guild_id"
+                         <*> o .:  "name"
+                         <*> o .:  "position"
+                         <*> o .:  "permission_overwrites"
+                         <*> o .:? "parent_id"
+      15 ->
+        ChannelForum <$> o .:  "id"
+                     <*> o .:  "guild_id"
+                     <*> o .:  "name"
+                     <*> o .:  "position"
+                     <*> o .:  "permission_overwrites"
+                     <*> o .:? "nsfw" .!= False
+                     <*> o .:? "topic" .!= ""
+                     <*> o .:? "last_message_id"
+                     <*> o .:? "parent_id"
+                     <*> o .:? "rate_limit_per_user" .!= 0
+                     <*> o .:? "available_tags"
+                     <*> o .:? "default_reaction_emoji"
+                     <*> o .:? "default_thread_rate_limit_per_user"
+                     <*> o .:? "default_sort_order"
+                     <*> o .:? "default_forum_layout" .!= ForumLayoutNotSet
+                     <*> o .:? "flags"
+      16 ->
+        ChannelMedia <$> o .:  "id"
+                     <*> o .:  "guild_id"
+                     <*> o .:  "name"
+                     <*> o .:  "position"
+                     <*> o .:  "permission_overwrites"
+                     <*> o .:? "nsfw" .!= False
+                     <*> o .:? "topic" .!= ""
+                     <*> o .:? "last_message_id"
+                     <*> o .:? "parent_id"
+                     <*> o .:? "rate_limit_per_user" .!= 0
+                     <*> o .:? "available_tags"
+                     <*> o .:? "default_reaction_emoji"
+                     <*> o .:? "default_thread_rate_limit_per_user"
+                     <*> o .:? "default_sort_order"
+                     <*> o .:? "flags"
       _ -> ChannelUnknownType <$> o .:  "id"
                               <*> pure (T.pack (show o))
 
@@ -361,15 +442,6 @@ instance ToJSON Channel where
               , "last_message_id" .=? channelLastMessage
               , "parent_id" .=? channelParentId
               , "rate_limit_per_user" .== channelUserRateLimit
-              ]
-  toJSON ChannelStorePage{..} = objectFromMaybes
-              [ "type" .== Number 6
-              , "id" .== channelId
-              , "guild_id" .== channelGuild
-              , "name" .== channelName
-              , "nsfw" .== channelNSFW
-              , "position" .== channelPosition
-              , "permission_overwrites" .== channelPermissions
               ]
   toJSON ChannelDirectMessage{..} = objectFromMaybes
               [ "type" .== Number 1
@@ -467,6 +539,52 @@ instance ToJSON Channel where
               , "total_message_sent" .=? channelThreadTotalMessageSent
               , "applied_tags" .=? channelThreadAppliedTags
               ]
+  toJSON ChannelDirectory{..} = objectFromMaybes
+              [ "type" .== Number 14
+              , "id" .== channelId
+              , "guild_id" .== channelGuild
+              , "name" .== channelName
+              , "position" .== channelPosition
+              , "permission_overwrites" .== channelPermissions
+              , "parent_id" .=? channelParentId
+              ]
+  toJSON ChannelForum{..} = objectFromMaybes
+              [ "type" .== Number 15
+              , "id" .== channelId
+              , "guild_id" .== channelGuild
+              , "name" .== channelName
+              , "position" .== channelPosition
+              , "permission_overwrites" .== channelPermissions
+              , "nsfw" .== channelNSFW
+              , "topic" .== channelTopic
+              , "last_message_id" .=? channelLastMessage
+              , "parent_id" .=? channelParentId
+              , "rate_limit_per_user" .== channelUserRateLimit
+              , "available_tags" .=? channelAvailableTags
+              , "default_reaction_emoji" .=? channelDefaultReactionEmoji
+              , "default_thread_rate_limit_per_user" .=? channelDefaultThreadUserRateLimit
+              , "default_sort_order" .=? channelDefaultSortOrder
+              , "default_forum_layout" .== channelDefaultForumLayout
+              , "flags" .=? channelFlags
+              ]
+  toJSON ChannelMedia{..} = objectFromMaybes
+              [ "type" .== Number 16
+              , "id" .== channelId
+              , "guild_id" .== channelGuild
+              , "name" .== channelName
+              , "position" .== channelPosition
+              , "permission_overwrites" .== channelPermissions
+              , "nsfw" .== channelNSFW
+              , "topic" .== channelTopic
+              , "last_message_id" .=? channelLastMessage
+              , "parent_id" .=? channelParentId
+              , "rate_limit_per_user" .== channelUserRateLimit
+              , "available_tags" .=? channelAvailableTags
+              , "default_reaction_emoji" .=? channelDefaultReactionEmoji
+              , "default_thread_rate_limit_per_user" .=? channelDefaultThreadUserRateLimit
+              , "default_sort_order" .=? channelDefaultSortOrder
+              , "flags" .=? channelFlags
+              ]
   toJSON ChannelUnknownType{..} = objectFromMaybes
               [ "id" .== channelId
               , "json" .== channelJSON
@@ -479,10 +597,12 @@ channelIsInGuild c = case c of
         ChannelText{} -> True
         ChannelVoice{} -> True
         ChannelNews{} -> True
-        ChannelStorePage{} -> True
         ChannelNewsThread{} -> True
         ChannelPublicThread{} -> True
         ChannelPrivateThread{} -> True
+        ChannelDirectory{} -> True
+        ChannelForum{} -> True
+        ChannelMedia{} -> True
         _ -> False
 
 -- | The camera video quality mode of a voice channel.
@@ -501,6 +621,142 @@ instance ToJSON VideoQualityMode where
 
 instance FromJSON VideoQualityMode where
   parseJSON = discordTypeParseJSON "VideoQualityMode"
+
+-- | Flags of a channel.
+--
+-- Reference: https://docs.discord.com/developers/resources/channel#channel-object-channel-flags
+--
+-- 'ChannelFlagPinned' applies to threads.
+data ChannelFlag
+  = ChannelFlagPinned -- ^ This thread is pinned to the top of its parent forum or media channel
+  | ChannelFlagRequireTag -- ^ A tag is required when creating a thread in this forum or media channel
+  | ChannelFlagHideMediaDownloadOptions -- ^ Hides the embedded media download options (media channels only)
+  | ChannelFlagObfuscated -- ^ The metadata of this channel is obfuscated because the current user cannot view it
+  | ChannelFlagIsSpoilerChannel -- ^ Users must opt in to view this channel
+  deriving (Show, Read, Data, Eq, Ord)
+
+newtype ChannelFlags = ChannelFlags [ChannelFlag]
+  deriving (Show, Read, Eq, Ord)
+
+instance InternalDiscordEnum ChannelFlag where
+  discordTypeStartValue = ChannelFlagPinned
+  fromDiscordType ChannelFlagPinned = 1 `shift` 1
+  fromDiscordType ChannelFlagRequireTag = 1 `shift` 4
+  fromDiscordType ChannelFlagHideMediaDownloadOptions = 1 `shift` 15
+  fromDiscordType ChannelFlagObfuscated = 1 `shift` 17
+  fromDiscordType ChannelFlagIsSpoilerChannel = 1 `shift` 21
+
+instance ToJSON ChannelFlags where
+  toJSON (ChannelFlags fs) = Number $ fromInteger $ fromIntegral $ foldr (.|.) 0 (fromDiscordType <$> fs)
+
+instance FromJSON ChannelFlags where
+  parseJSON = withScientific "ChannelFlags" $ \s ->
+      let i = round s
+      in return $ ChannelFlags (snd <$> filter (\(i',_) -> i .&. i' == i') discordTypeTable)
+
+-- | The order in which a forum or media channel shows its threads.
+data ForumSortOrder
+  = ForumSortOrderLatestActivity -- ^ Sort threads by activity
+  | ForumSortOrderCreationDate -- ^ Sort threads by creation time, most recent first
+  deriving (Show, Read, Data, Eq, Ord)
+
+instance InternalDiscordEnum ForumSortOrder where
+  discordTypeStartValue = ForumSortOrderLatestActivity
+  fromDiscordType ForumSortOrderLatestActivity = 0
+  fromDiscordType ForumSortOrderCreationDate = 1
+
+instance ToJSON ForumSortOrder where
+  toJSON = toJSON . fromDiscordType
+
+instance FromJSON ForumSortOrder where
+  parseJSON = discordTypeParseJSON "ForumSortOrder"
+
+-- | How a forum channel displays its threads.
+data ForumLayout
+  = ForumLayoutNotSet -- ^ No layout has been set for the channel
+  | ForumLayoutListView -- ^ Display threads as a list
+  | ForumLayoutGalleryView -- ^ Display threads as a collection of tiles
+  deriving (Show, Read, Data, Eq, Ord)
+
+instance InternalDiscordEnum ForumLayout where
+  discordTypeStartValue = ForumLayoutNotSet
+  fromDiscordType ForumLayoutNotSet = 0
+  fromDiscordType ForumLayoutListView = 1
+  fromDiscordType ForumLayoutGalleryView = 2
+
+instance ToJSON ForumLayout where
+  toJSON = toJSON . fromDiscordType
+
+instance FromJSON ForumLayout where
+  parseJSON = discordTypeParseJSON "ForumLayout"
+
+-- | A tag that can be applied to a thread in a forum or media channel.
+data ForumTag = ForumTag
+  { forumTagId        :: Snowflake     -- ^ The id of the tag
+  , forumTagName      :: T.Text        -- ^ The name of the tag (0 - 20 characters)
+  , forumTagModerated :: Bool          -- ^ Whether only members with @MANAGE_THREADS@ can add the tag to
+                                       --   or remove it from a thread
+  , forumTagEmojiId   :: Maybe EmojiId -- ^ The id of a custom emoji of the guild. At most one of the two
+                                       --   emoji fields is set.
+  , forumTagEmojiName :: Maybe T.Text  -- ^ The unicode character of the emoji
+  } deriving (Show, Read, Eq, Ord)
+
+instance FromJSON ForumTag where
+  parseJSON = withObject "ForumTag" $ \o ->
+    ForumTag <$> o .: "id"
+             <*> o .: "name"
+             <*> o .: "moderated"
+             <*> o .: "emoji_id"
+             <*> o .: "emoji_name"
+
+instance ToJSON ForumTag where
+  toJSON ForumTag{..} = objectFromMaybes
+              [ "id" .== forumTagId
+              , "name" .== forumTagName
+              , "moderated" .== forumTagModerated
+              , "emoji_id" .== forumTagEmojiId
+              , "emoji_name" .== forumTagEmojiName
+              ]
+
+-- | A tag to send when creating or modifying a forum or media channel. Discord only requires the
+-- name. Send the id of an existing tag to keep it, because the tags sent replace the ones the
+-- channel has.
+data RequestForumTag = RequestForumTag
+  { requestForumTagId        :: Maybe Snowflake -- ^ The id of an existing tag
+  , requestForumTagName      :: T.Text          -- ^ The name of the tag (0 - 20 characters)
+  , requestForumTagModerated :: Maybe Bool      -- ^ Whether only members with @MANAGE_THREADS@ can add the
+                                                --   tag to or remove it from a thread
+  , requestForumTagEmojiId   :: Maybe EmojiId   -- ^ The id of a custom emoji of the guild. At most one of
+                                                --   the two emoji fields is set.
+  , requestForumTagEmojiName :: Maybe T.Text    -- ^ The unicode character of the emoji
+  } deriving (Show, Read, Eq, Ord)
+
+instance ToJSON RequestForumTag where
+  toJSON RequestForumTag{..} = objectFromMaybes
+              [ "id" .=? requestForumTagId
+              , "name" .== requestForumTagName
+              , "moderated" .=? requestForumTagModerated
+              , "emoji_id" .=? requestForumTagEmojiId
+              , "emoji_name" .=? requestForumTagEmojiName
+              ]
+
+-- | The emoji to show on the add reaction button of a thread in a forum or media channel. Exactly
+-- one of the two fields is set.
+data DefaultReaction = DefaultReaction
+  { defaultReactionEmojiId   :: Maybe EmojiId -- ^ The id of a custom emoji of the guild
+  , defaultReactionEmojiName :: Maybe T.Text  -- ^ The unicode character of the emoji
+  } deriving (Show, Read, Eq, Ord)
+
+instance FromJSON DefaultReaction where
+  parseJSON = withObject "DefaultReaction" $ \o ->
+    DefaultReaction <$> o .: "emoji_id"
+                    <*> o .: "emoji_name"
+
+instance ToJSON DefaultReaction where
+  toJSON DefaultReaction{..} = objectFromMaybes
+              [ "emoji_id" .== defaultReactionEmojiId
+              , "emoji_name" .== defaultReactionEmojiName
+              ]
 
 -- | Permission overwrites for a channel.
 data Overwrite = Overwrite
