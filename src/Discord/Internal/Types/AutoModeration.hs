@@ -101,10 +101,10 @@ data AutoModerationRuleTriggerMetadata = AutoModerationRuleTriggerMetadata
 instance FromJSON AutoModerationRuleTriggerMetadata where
   parseJSON = withObject "AutoModerationRuleTriggerMetadata" $ \o ->
     AutoModerationRuleTriggerMetadata
-      <$> o .:  "keyword_filter"
-      <*> o .:  "regex_patterns"
+      <$> o .:? "keyword_filter" .!= []
+      <*> o .:? "regex_patterns" .!= []
       <*> o .:? "presets"
-      <*> o .:  "allow_list"
+      <*> o .:? "allow_list" .!= []
       <*> o .:? "mention_total_limit"
       <*> o .:? "mention_raid_protection_enabled"
 
@@ -127,8 +127,8 @@ data AutoModerationRuleTriggerMetadataPreset
 instance FromJSON AutoModerationRuleTriggerMetadataPreset where
   parseJSON = withScientific "AutoModerationRuleTriggerMetadataPreset" $ \v -> case toBoundedInteger v :: Maybe Int of
     Just 1 -> return Profanity
-    Just 3 -> return SexualContent
-    Just 4 -> return Slurs
+    Just 2 -> return SexualContent
+    Just 3 -> return Slurs
     _      -> fail $ "Could not parse preset type: " <> show v
 
 instance ToJSON AutoModerationRuleTriggerMetadataPreset where
