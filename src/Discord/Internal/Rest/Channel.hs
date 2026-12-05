@@ -252,10 +252,24 @@ data ModifyChannelOpts = ModifyChannelOpts
   , -- | (Thread) Whether non-moderators can add other non-moderators to a
     -- thread. Only available on private threads
     modifyChannelThreadInvitable     :: Maybe Bool
+  , -- | (Forum, Media) The tags that can be used in the channel, at most 20.
+    -- They replace the tags the channel has, so send the id of each tag to keep
+    modifyChannelAvailableTags        :: Maybe [RequestForumTag]
+  , -- | (Forum, Media) The emoji on the add reaction button of a thread
+    modifyChannelDefaultReactionEmoji :: Maybe DefaultReaction
+  , -- | (Text, Forum, Media) The rate limit to set on newly created threads, in
+    -- seconds. It is copied to the thread at creation and does not update
+    modifyChannelDefaultThreadUserRateLimit :: Maybe Integer
+  , -- | (Forum, Media) How threads are ordered
+    modifyChannelDefaultSortOrder     :: Maybe ForumSortOrder
+  , -- | (Forum) How threads are displayed
+    modifyChannelDefaultForumLayout   :: Maybe ForumLayout
+  , -- | (Text, Voice, Announcement, Forum, Media) The channel flags
+    modifyChannelFlags                :: Maybe ChannelFlags
   } deriving (Show, Read, Eq, Ord)
 
 instance Default ModifyChannelOpts where
-  def = ModifyChannelOpts Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing
+  def = ModifyChannelOpts Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing
 
 instance ToJSON ModifyChannelOpts where
   toJSON ModifyChannelOpts{..} = objectFromMaybes
@@ -272,7 +286,13 @@ instance ToJSON ModifyChannelOpts where
                 "archived" .=? modifyChannelThreadArchived,
                 "auto_archive_duration" .=? modifyChannelThreadAutoArchive,
                 "locked" .=? modifyChannelThreadLocked,
-                "invitable" .=? modifyChannelThreadInvitable ]
+                "invitable" .=? modifyChannelThreadInvitable,
+                "available_tags" .=? modifyChannelAvailableTags,
+                "default_reaction_emoji" .=? modifyChannelDefaultReactionEmoji,
+                "default_thread_rate_limit_per_user" .=? modifyChannelDefaultThreadUserRateLimit,
+                "default_sort_order" .=? modifyChannelDefaultSortOrder,
+                "default_forum_layout" .=? modifyChannelDefaultForumLayout,
+                "flags" .=? modifyChannelFlags ]
 
 -- | Options for The `EditChannelPermissions` request
 --
