@@ -319,8 +319,6 @@ data ChannelTypeOption
     ChannelTypeOptionGuildCategory
   | -- | A channel that users can follow and crosspost into their own server.
     ChannelTypeOptionGuildNews
-  | -- | A channel in which game developers can sell their game on discord.
-    ChannelTypeOptionGuildStore
   | -- | A temporary sub-channel within a guild_news channel.
     ChannelTypeOptionGuildNewsThread
   | -- | A temporary sub-channel within a guild_text channel.
@@ -330,6 +328,12 @@ data ChannelTypeOption
     ChannelTypeOptionGuildPrivateThread
   | -- | A voice channel for hosting events with an audience.
     ChannelTypeOptionGuildStageVoice
+  | -- | The channel in a hub containing the listed servers.
+    ChannelTypeOptionGuildDirectory
+  | -- | A channel that can only contain threads.
+    ChannelTypeOptionGuildForum
+  | -- | A channel that can only contain threads, similar to a forum channel.
+    ChannelTypeOptionGuildMedia
   deriving (Show, Read, Data, Eq, Ord)
 
 instance InternalDiscordEnum ChannelTypeOption where
@@ -340,11 +344,13 @@ instance InternalDiscordEnum ChannelTypeOption where
   fromDiscordType ChannelTypeOptionGroupDM = 3
   fromDiscordType ChannelTypeOptionGuildCategory = 4
   fromDiscordType ChannelTypeOptionGuildNews = 5
-  fromDiscordType ChannelTypeOptionGuildStore = 6
   fromDiscordType ChannelTypeOptionGuildNewsThread = 10
   fromDiscordType ChannelTypeOptionGuildPublicThread = 11
   fromDiscordType ChannelTypeOptionGuildPrivateThread = 12
   fromDiscordType ChannelTypeOptionGuildStageVoice = 13
+  fromDiscordType ChannelTypeOptionGuildDirectory = 14
+  fromDiscordType ChannelTypeOptionGuildForum = 15
+  fromDiscordType ChannelTypeOptionGuildMedia = 16
 
 instance ToJSON ChannelTypeOption where
   toJSON = toJSON . fromDiscordType
