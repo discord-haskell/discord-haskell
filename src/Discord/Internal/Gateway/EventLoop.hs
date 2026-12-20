@@ -151,7 +151,8 @@ connectionLoop auth intent gatewayHandle log = outerloop LoopStart
 
                                 -- run connection eventloop
                                 finally (runEventLoop gatewayHandle sending log)
-                                        (killThread heart >> killThread sendsId)
+                                        (do killThread heart >> killThread sendsId
+                                            writeChan (gatewayHandleEvents gatewayHandle) (Right InternalGatewayDisconnected))
 
                             _ -> do
                                 writeChan log "gateway - WARNING could not connect. Expected hello"

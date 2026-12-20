@@ -34,6 +34,10 @@ data Event =
     Ready                      Int User [GuildUnavailable] T.Text HostName (Maybe Shard) PartialApplication
   -- | Response to a @Resume@ gateway command
   | Resumed                    [T.Text]
+  -- | A gateway connection closed or dropped. Comes after that connection's
+  -- last event, before the library reconnects. A bot that stops for good
+  -- may not get it
+  | GatewayDisconnected
   -- | New auto moderation rule was created, requires the AutoModerationConfiguration intent
   | AutoModerationRuleCreate   AutoModerationRule
   -- | Auto moderation rule was changed, requires the AutoModerationConfiguration intent
@@ -128,6 +132,7 @@ data Event =
 data EventInternalParse =
     InternalReady                      Int User [GuildUnavailable] T.Text HostName (Maybe Shard) PartialApplication
   | InternalResumed                    [T.Text]
+  | InternalGatewayDisconnected
   | InternalAutoModerationRuleCreate   AutoModerationRule
   | InternalAutoModerationRuleUpdate   AutoModerationRule
   | InternalAutoModerationRuleDelete   AutoModerationRule

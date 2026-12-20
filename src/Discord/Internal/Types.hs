@@ -42,6 +42,7 @@ userFacingEvent :: EventInternalParse -> Event
 userFacingEvent event = case event of
   InternalReady a b c d e f g -> Ready a b c d e f g
   InternalResumed a -> Resumed a
+  InternalGatewayDisconnected -> GatewayDisconnected
   InternalAutoModerationRuleCreate a -> AutoModerationRuleCreate a
   InternalAutoModerationRuleUpdate a -> AutoModerationRuleUpdate a
   InternalAutoModerationRuleDelete a -> AutoModerationRuleDelete a
