@@ -37,8 +37,8 @@ data Guild = Guild
       , guildPermissions          :: Maybe T.Text         -- ^ Total permissions for the user in the guild
       , guildAfkId                :: Maybe ChannelId      -- ^ Id of afk channel
       , guildAfkTimeout           :: Integer              -- ^ Afk timeout in seconds
-      , guildWidgetEnabled        :: Maybe Bool           -- ^ Id of embedded channel
-      , guildWidgetChannelId      :: Maybe ChannelId      -- ^ Id of embedded channel
+      , guildWidgetEnabled        :: Maybe Bool           -- ^ Whether the server widget is enabled
+      , guildWidgetChannelId      :: Maybe ChannelId      -- ^ The channel the widget invites to
       , guildVerificationLevel    :: Integer              -- ^ Level of verification
       , guildNotification         :: Integer              -- ^ Level of default notifications
       , guildExplicitFilterLevel  :: Integer              -- ^ Whose media gets scanned
@@ -438,12 +438,12 @@ instance FromJSON IntegrationAccount where
 -- | Represents an image to be used in third party sites to link to a discord channel
 data GuildWidget = GuildWidget
       { widgetEnabled :: Bool      -- ^ Whether the widget is enabled
-      , widgetChannelId :: ChannelId -- ^ The widget channel id
+      , widgetChannelId :: Maybe ChannelId -- ^ The widget channel id, 'Nothing' for no invite channel
       } deriving (Show, Read, Eq, Ord)
 
 instance FromJSON GuildWidget where
   parseJSON = withObject "GuildWidget" $ \o ->
-    GuildWidget <$> o .: "enabled" <*> o .: "channel_id"
+    GuildWidget <$> o .: "enabled" <*> o .:? "channel_id"
 
 instance ToJSON GuildWidget where
   toJSON (GuildWidget enabled snowflake) = object
