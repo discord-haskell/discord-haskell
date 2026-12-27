@@ -78,6 +78,11 @@ data Channel
       , channelLastMessage :: Maybe MessageId   -- ^ The id of the last message sent in the
                                                 --   channel
       , channelParentId    :: Maybe ParentId    -- ^ The id of the parent channel (category)
+      , channelDefaultAutoArchive :: Maybe Integer -- ^ Minutes of inactivity before a new thread is
+                                                   --   archived in clients
+      , channelDefaultThreadUserRateLimit :: Maybe Integer -- ^ The seconds a user waits before sending
+                                                           --   another message in a new thread
+      , channelFlags       :: Maybe ChannelFlags -- ^ Flags of the channel
       }
   -- | A news Channel in a guild.
   | ChannelNews
@@ -91,6 +96,11 @@ data Channel
       , channelLastMessage :: Maybe MessageId -- ^ The ID of the last message of the channel
       , channelParentId    :: Maybe ParentId  -- ^ The id of the parent channel (category)
       , channelUserRateLimit :: Integer       -- ^ Seconds before a user can speak again
+      , channelDefaultAutoArchive :: Maybe Integer -- ^ Minutes of inactivity before a new thread is
+                                                   --   archived in clients
+      , channelDefaultThreadUserRateLimit :: Maybe Integer -- ^ The seconds a user waits before sending
+                                                           --   another message in a new thread
+      , channelFlags       :: Maybe ChannelFlags -- ^ Flags of the channel
       }
   -- | A voice channel in a guild.
   | ChannelVoice
@@ -109,6 +119,7 @@ data Channel
       , channelLastMessage :: Maybe MessageId -- ^ The id of the last message sent in the
                                               --   channel's text chat
       , channelUserRateLimit :: Integer       -- ^ Seconds before a user can speak again
+      , channelFlags       :: Maybe ChannelFlags -- ^ Flags of the channel
       }
   -- | DM Channels represent a one-to-one conversation between two users, outside the scope
   --   of guilds
@@ -132,6 +143,7 @@ data Channel
       , channelName        :: T.Text      -- ^ The name of the category
       , channelPosition    :: Integer     -- ^ The position of the category
       , channelPermissions :: [Overwrite] -- ^ A list of permission 'Overrite's
+      , channelFlags       :: Maybe ChannelFlags -- ^ Flags of the category
       }
   -- | A stage channel
   | ChannelStage
@@ -145,6 +157,11 @@ data Channel
       , channelUserLimit   :: Integer         -- ^ The user limit of the stage channel.
       , channelParentId    :: Maybe ParentId  -- ^ The id of the parent channel (category)
       , channelStageTopic  :: Text            -- ^ The topic text
+      , channelRTCRegion   :: Maybe T.Text    -- ^ Region ID for the voice server, automatic when not set
+      , channelVideoQualityMode :: VideoQualityMode -- ^ The camera video quality mode
+      , channelUserRateLimit :: Integer       -- ^ Seconds before a user can speak again
+      , channelLastMessage :: Maybe MessageId -- ^ The ID of the last message of the channel
+      , channelFlags       :: Maybe ChannelFlags -- ^ Flags of the channel
       }
   -- | A news Thread
   | ChannelNewsThread
@@ -166,6 +183,7 @@ data Channel
                                                       --   (deleted messages included)
       , channelThreadAppliedTags :: Maybe [Snowflake] -- ^ The ids of the tags applied to the thread, in
                                                       --   forum and media channels
+      , channelFlags       :: Maybe ChannelFlags      -- ^ Flags of the thread
       }
   -- | A thread anyone can join
   | ChannelPublicThread
@@ -187,6 +205,7 @@ data Channel
                                                       --   (deleted messages included)
       , channelThreadAppliedTags :: Maybe [Snowflake] -- ^ The ids of the tags applied to the thread, in
                                                       --   forum and media channels
+      , channelFlags       :: Maybe ChannelFlags      -- ^ Flags of the thread
       }
   -- | An on-invite thread
   | ChannelPrivateThread
@@ -208,6 +227,7 @@ data Channel
                                                       --   (deleted messages included)
       , channelThreadAppliedTags :: Maybe [Snowflake] -- ^ The ids of the tags applied to the thread, in
                                                       --   forum and media channels
+      , channelFlags       :: Maybe ChannelFlags      -- ^ Flags of the thread
       }
   -- | The channel in a hub that lists the servers of the hub
   | ChannelDirectory
@@ -217,6 +237,7 @@ data Channel
       , channelPosition    :: Integer         -- ^ The position of the channel
       , channelPermissions :: [Overwrite]     -- ^ An array of permission 'Overwrite's
       , channelParentId    :: Maybe ParentId  -- ^ The id of the parent channel (category)
+      , channelFlags       :: Maybe ChannelFlags -- ^ Flags of the channel
       }
   -- | A channel that only contains threads, shown as posts
   | ChannelForum
@@ -239,6 +260,8 @@ data Channel
                                                              --   preference has been set)
       , channelDefaultForumLayout :: ForumLayout             -- ^ How threads are displayed
       , channelFlags       :: Maybe ChannelFlags             -- ^ Flags of the channel
+      , channelDefaultAutoArchive :: Maybe Integer           -- ^ Minutes of inactivity before a new thread is
+                                                             --   archived in clients
       }
   -- | A channel that only contains threads, like 'ChannelForum', meant for media
   | ChannelMedia
@@ -260,6 +283,8 @@ data Channel
       , channelDefaultSortOrder :: Maybe ForumSortOrder      -- ^ How threads are ordered (Nothing means no
                                                              --   preference has been set)
       , channelFlags       :: Maybe ChannelFlags             -- ^ Flags of the channel
+      , channelDefaultAutoArchive :: Maybe Integer           -- ^ Minutes of inactivity before a new thread is
+                                                             --   archived in clients
       }
   -- | A channel of unknown type
   | ChannelUnknownType
@@ -282,6 +307,9 @@ instance FromJSON Channel where
                      <*> o .:? "topic" .!= ""
                      <*> o .:? "last_message_id"
                      <*> o .:? "parent_id"
+                     <*> o .:? "default_auto_archive_duration"
+                     <*> o .:? "default_thread_rate_limit_per_user"
+                     <*> o .:? "flags"
       1 ->
         ChannelDirectMessage <$> o .:  "id"
                              <*> o .:  "recipients"
@@ -300,6 +328,7 @@ instance FromJSON Channel where
                      <*> o .:? "video_quality_mode" .!= VideoQualityModeAuto
                      <*> o .:? "last_message_id"
                      <*> o .:? "rate_limit_per_user" .!= 0
+                     <*> o .:? "flags"
       3 ->
         ChannelGroupDM <$> o .:  "id"
                        <*> o .:  "recipients"
@@ -312,6 +341,7 @@ instance FromJSON Channel where
                              <*> o .:  "name"
                              <*> o .:  "position"
                              <*> o .:  "permission_overwrites"
+                             <*> o .:? "flags"
       5 ->
         ChannelNews <$> o .:  "id"
                     <*> o .:  "guild_id"
@@ -323,6 +353,9 @@ instance FromJSON Channel where
                     <*> o .:? "last_message_id"
                     <*> o .:? "parent_id"
                     <*> o .:? "rate_limit_per_user" .!= 0
+                    <*> o .:? "default_auto_archive_duration"
+                    <*> o .:? "default_thread_rate_limit_per_user"
+                    <*> o .:? "flags"
       10 -> ChannelNewsThread <$> o.: "id"
                               <*> o .:  "guild_id"
                               <*> o .:? "name"
@@ -336,6 +369,7 @@ instance FromJSON Channel where
                               <*> o .:? "member_count"
                               <*> o .:? "total_message_sent"
                               <*> o .:? "applied_tags"
+                              <*> o .:? "flags"
       11 -> ChannelPublicThread <$> o.: "id"
                                 <*> o .:  "guild_id"
                                 <*> o .:? "name"
@@ -349,6 +383,7 @@ instance FromJSON Channel where
                                 <*> o .:? "member_count"
                                 <*> o .:? "total_message_sent"
                                 <*> o .:? "applied_tags"
+                                <*> o .:? "flags"
       12 -> ChannelPrivateThread <$> o.: "id"
                                  <*> o .:  "guild_id"
                                  <*> o .:? "name"
@@ -362,6 +397,7 @@ instance FromJSON Channel where
                                  <*> o .:? "member_count"
                                  <*> o .:? "total_message_sent"
                                  <*> o .:? "applied_tags"
+                                 <*> o .:? "flags"
       13 ->
         ChannelStage <$> o .:  "id"
                      <*> o .:  "guild_id"
@@ -373,6 +409,11 @@ instance FromJSON Channel where
                      <*> o .:  "user_limit"
                      <*> o .:? "parent_id"
                      <*> o .:? "topic" .!= ""
+                     <*> o .:? "rtc_region"
+                     <*> o .:? "video_quality_mode" .!= VideoQualityModeAuto
+                     <*> o .:? "rate_limit_per_user" .!= 0
+                     <*> o .:? "last_message_id"
+                     <*> o .:? "flags"
       14 ->
         ChannelDirectory <$> o .:  "id"
                          <*> o .:  "guild_id"
@@ -380,6 +421,7 @@ instance FromJSON Channel where
                          <*> o .:  "position"
                          <*> o .:  "permission_overwrites"
                          <*> o .:? "parent_id"
+                         <*> o .:? "flags"
       15 ->
         ChannelForum <$> o .:  "id"
                      <*> o .:  "guild_id"
@@ -397,6 +439,7 @@ instance FromJSON Channel where
                      <*> o .:? "default_sort_order"
                      <*> o .:? "default_forum_layout" .!= ForumLayoutNotSet
                      <*> o .:? "flags"
+                     <*> o .:? "default_auto_archive_duration"
       16 ->
         ChannelMedia <$> o .:  "id"
                      <*> o .:  "guild_id"
@@ -413,6 +456,7 @@ instance FromJSON Channel where
                      <*> o .:? "default_thread_rate_limit_per_user"
                      <*> o .:? "default_sort_order"
                      <*> o .:? "flags"
+                     <*> o .:? "default_auto_archive_duration"
       _ -> ChannelUnknownType <$> o .:  "id"
                               <*> pure (T.pack (show o))
 
@@ -429,6 +473,9 @@ instance ToJSON Channel where
               , "topic" .== channelTopic
               , "last_message_id" .=? channelLastMessage
               , "parent_id" .== channelParentId
+              , "default_auto_archive_duration" .=? channelDefaultAutoArchive
+              , "default_thread_rate_limit_per_user" .=? channelDefaultThreadUserRateLimit
+              , "flags" .=? channelFlags
               ]
   toJSON ChannelNews{..} = objectFromMaybes
               [ "type" .== Number 5
@@ -442,6 +489,9 @@ instance ToJSON Channel where
               , "last_message_id" .=? channelLastMessage
               , "parent_id" .=? channelParentId
               , "rate_limit_per_user" .== channelUserRateLimit
+              , "default_auto_archive_duration" .=? channelDefaultAutoArchive
+              , "default_thread_rate_limit_per_user" .=? channelDefaultThreadUserRateLimit
+              , "flags" .=? channelFlags
               ]
   toJSON ChannelDirectMessage{..} = objectFromMaybes
               [ "type" .== Number 1
@@ -463,6 +513,8 @@ instance ToJSON Channel where
               , "video_quality_mode" .== channelVideoQualityMode
               , "last_message_id" .=? channelLastMessage
               , "rate_limit_per_user" .== channelUserRateLimit
+              , "flags" .=? channelFlags
+              , "parent_id" .=? channelParentId
               ]
   toJSON ChannelGroupDM{..} = objectFromMaybes
               [ "type" .== Number 3
@@ -477,6 +529,9 @@ instance ToJSON Channel where
               , "id" .== channelId
               , "name" .== channelName
               , "guild_id" .== channelGuild
+              , "position" .== channelPosition
+              , "permission_overwrites" .== channelPermissions
+              , "flags" .=? channelFlags
               ]
   toJSON ChannelStage{..} = objectFromMaybes
               [ "type" .== Number 13
@@ -490,6 +545,11 @@ instance ToJSON Channel where
               , "user_limit" .== channelUserLimit
               , "parent_id" .=? channelParentId
               , "topic" .== channelStageTopic
+              , "rtc_region" .=? channelRTCRegion
+              , "video_quality_mode" .== channelVideoQualityMode
+              , "rate_limit_per_user" .== channelUserRateLimit
+              , "last_message_id" .=? channelLastMessage
+              , "flags" .=? channelFlags
               ]
   toJSON ChannelNewsThread{..} = objectFromMaybes
               [ "type" .== Number 10
@@ -506,6 +566,7 @@ instance ToJSON Channel where
               , "member_count" .=? channelThreadMemberCount
               , "total_message_sent" .=? channelThreadTotalMessageSent
               , "applied_tags" .=? channelThreadAppliedTags
+              , "flags" .=? channelFlags
               ]
   toJSON ChannelPublicThread{..} = objectFromMaybes
               [ "type" .== Number 11
@@ -522,6 +583,7 @@ instance ToJSON Channel where
               , "member_count" .=? channelThreadMemberCount
               , "total_message_sent" .=? channelThreadTotalMessageSent
               , "applied_tags" .=? channelThreadAppliedTags
+              , "flags" .=? channelFlags
               ]
   toJSON ChannelPrivateThread{..} = objectFromMaybes
               [ "type" .== Number 12
@@ -538,6 +600,7 @@ instance ToJSON Channel where
               , "member_count" .=? channelThreadMemberCount
               , "total_message_sent" .=? channelThreadTotalMessageSent
               , "applied_tags" .=? channelThreadAppliedTags
+              , "flags" .=? channelFlags
               ]
   toJSON ChannelDirectory{..} = objectFromMaybes
               [ "type" .== Number 14
@@ -547,6 +610,7 @@ instance ToJSON Channel where
               , "position" .== channelPosition
               , "permission_overwrites" .== channelPermissions
               , "parent_id" .=? channelParentId
+              , "flags" .=? channelFlags
               ]
   toJSON ChannelForum{..} = objectFromMaybes
               [ "type" .== Number 15
@@ -566,6 +630,7 @@ instance ToJSON Channel where
               , "default_sort_order" .=? channelDefaultSortOrder
               , "default_forum_layout" .== channelDefaultForumLayout
               , "flags" .=? channelFlags
+              , "default_auto_archive_duration" .=? channelDefaultAutoArchive
               ]
   toJSON ChannelMedia{..} = objectFromMaybes
               [ "type" .== Number 16
@@ -584,6 +649,7 @@ instance ToJSON Channel where
               , "default_thread_rate_limit_per_user" .=? channelDefaultThreadUserRateLimit
               , "default_sort_order" .=? channelDefaultSortOrder
               , "flags" .=? channelFlags
+              , "default_auto_archive_duration" .=? channelDefaultAutoArchive
               ]
   toJSON ChannelUnknownType{..} = objectFromMaybes
               [ "id" .== channelId

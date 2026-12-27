@@ -217,6 +217,9 @@ instance ToJSON ChannelInviteOpts where
                           "unique" .=? channelInviteOptsDontReuseSimilarInvite ]
 
 -- | Options for `ModifyChannel` requests
+--
+-- In a field of type @Maybe (Maybe a)@, 'Nothing' leaves the setting as it is, and 'Just Nothing'
+-- sends null.
 data ModifyChannelOpts = ModifyChannelOpts
   { -- | (All) The name of the channel (max 100 characters)
     modifyChannelName                 :: Maybe T.Text
@@ -235,12 +238,19 @@ data ModifyChannelOpts = ModifyChannelOpts
     modifyChannelUserRateLimit        :: Maybe Integer
   , -- | (Voice) the user limit of the voice channel, max 99
     modifyChannelUserLimit            :: Maybe Integer
+  , -- | (Voice, Stage) The voice region id. @Just Nothing@ lets Discord choose it
+    modifyChannelRTCRegion            :: Maybe (Maybe T.Text)
+  , -- | (Voice, Stage) The camera video quality mode
+    modifyChannelVideoQualityMode     :: Maybe VideoQualityMode
+  , -- | (Text, Announcement) The type of the channel. Discord converts only between a text channel
+    -- and an announcement channel, and only in a guild with the @NEWS@ feature
+    modifyChannelType                 :: Maybe ChannelTypeOption
   , -- | (All) The channel permissions
     modifyChannelPermissionOverwrites :: Maybe [Overwrite]
   , -- | (All) The parent category of the channel
-    modifyChannelParentId             :: Maybe ChannelId
-  , -- | (Text) Auto-archive duration for Threads
-    modifyChannelDefaultAutoArchive   :: Maybe Integer
+    modifyChannelParentId             :: Maybe (Maybe ChannelId)
+  , -- | (Text, Announcement, Forum, Media) Auto-archive duration for Threads
+    modifyChannelDefaultAutoArchive   :: Maybe (Maybe Integer)
   , -- | (Thread) Whether the thread is archived
     modifyChannelThreadArchived       :: Maybe Bool
   , -- | (Thread) duration in minutes to automatically archive the thread after
@@ -252,24 +262,26 @@ data ModifyChannelOpts = ModifyChannelOpts
   , -- | (Thread) Whether non-moderators can add other non-moderators to a
     -- thread. Only available on private threads
     modifyChannelThreadInvitable     :: Maybe Bool
+  , -- | (Thread) The ids of the tags applied to a thread of a forum or media channel, at most 5
+    modifyChannelThreadAppliedTags    :: Maybe [Snowflake]
   , -- | (Forum, Media) The tags that can be used in the channel, at most 20.
     -- They replace the tags the channel has, so send the id of each tag to keep
     modifyChannelAvailableTags        :: Maybe [RequestForumTag]
   , -- | (Forum, Media) The emoji on the add reaction button of a thread
-    modifyChannelDefaultReactionEmoji :: Maybe DefaultReaction
+    modifyChannelDefaultReactionEmoji :: Maybe (Maybe DefaultReaction)
   , -- | (Text, Forum, Media) The rate limit to set on newly created threads, in
     -- seconds. It is copied to the thread at creation and does not update
     modifyChannelDefaultThreadUserRateLimit :: Maybe Integer
   , -- | (Forum, Media) How threads are ordered
-    modifyChannelDefaultSortOrder     :: Maybe ForumSortOrder
+    modifyChannelDefaultSortOrder     :: Maybe (Maybe ForumSortOrder)
   , -- | (Forum) How threads are displayed
     modifyChannelDefaultForumLayout   :: Maybe ForumLayout
-  , -- | (Text, Voice, Announcement, Forum, Media) The channel flags
+  , -- | (Text, Voice, Announcement, Forum, Media, Thread) The channel flags
     modifyChannelFlags                :: Maybe ChannelFlags
   } deriving (Show, Read, Eq, Ord)
 
 instance Default ModifyChannelOpts where
-  def = ModifyChannelOpts Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing
+  def = ModifyChannelOpts Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing
 
 instance ToJSON ModifyChannelOpts where
   toJSON ModifyChannelOpts{..} = objectFromMaybes
@@ -280,6 +292,9 @@ instance ToJSON ModifyChannelOpts where
                 "bitrate" .=? modifyChannelBitrate,
                 "rate_limit_per_user" .=? modifyChannelUserRateLimit,
                 "user_limit" .=? modifyChannelUserLimit,
+                "rtc_region" .=? modifyChannelRTCRegion,
+                "video_quality_mode" .=? modifyChannelVideoQualityMode,
+                "type" .=? modifyChannelType,
                 "permission_overwrites" .=? modifyChannelPermissionOverwrites,
                 "parent_id" .=? modifyChannelParentId,
                 "default_auto_archive_duration" .=? modifyChannelDefaultAutoArchive,
@@ -287,6 +302,7 @@ instance ToJSON ModifyChannelOpts where
                 "auto_archive_duration" .=? modifyChannelThreadAutoArchive,
                 "locked" .=? modifyChannelThreadLocked,
                 "invitable" .=? modifyChannelThreadInvitable,
+                "applied_tags" .=? modifyChannelThreadAppliedTags,
                 "available_tags" .=? modifyChannelAvailableTags,
                 "default_reaction_emoji" .=? modifyChannelDefaultReactionEmoji,
                 "default_thread_rate_limit_per_user" .=? modifyChannelDefaultThreadUserRateLimit,
