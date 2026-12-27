@@ -93,7 +93,7 @@ data ScheduledEvent
       , scheduledEventExternalUserCount :: Maybe Integer
       , scheduledEventExternalImage :: Maybe ScheduledEventImageHash
       }
-  deriving (Show, Eq, Read)
+  deriving (Show, Read, Eq, Ord)
 
 instance ToJSON ScheduledEvent where
   toJSON ScheduledEventStage {..} = objectFromMaybes

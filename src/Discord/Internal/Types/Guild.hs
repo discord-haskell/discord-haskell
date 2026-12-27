@@ -13,11 +13,13 @@ import Data.Aeson.Types (Parser)
 import qualified Data.Text as T
 import Data.Data (Data)
 import Data.List
+import Data.Bits
 
 import Discord.Internal.Types.Prelude
 import Discord.Internal.Types.Color (DiscordColor)
 import Discord.Internal.Types.User (User)
 import Discord.Internal.Types.Emoji (Emoji, StickerItem)
+import Discord.Internal.Types.ScheduledEvents (ScheduledEvent)
 
 import qualified Data.Aeson.KeyMap as KM
 
@@ -358,43 +360,135 @@ instance FromJSON GuildBan where
 data Invite = Invite
       { inviteCode  :: T.Text    -- ^ The invite code
       , inviteGuildId :: Maybe GuildId -- ^ The guild the code will invite to
-      , inviteChannelId :: ChannelId -- ^ The channel the code will invite to
+      , inviteChannelId :: Maybe ChannelId -- ^ The channel the code will invite to, if it has one
+      , inviteType :: InviteType -- ^ What the invite is for
+      , inviteCreator :: Maybe User -- ^ The user that created the invite
+      , inviteTargetType :: Maybe InviteTargetType -- ^ What a voice channel invite opens
+      , inviteTargetUser :: Maybe User -- ^ The user whose stream to display
+      , inviteTargetApplicationId :: Maybe ApplicationId -- ^ The embedded application to open
+      , inviteApproxPresenceCount :: Maybe Integer -- ^ Approximate number of online members (GET /invites/<code> endpoint when with_counts is true)
+      , inviteApproxMemberCount :: Maybe Integer -- ^ Approximate number of members (GET /invites/<code> endpoint when with_counts is true)
+      , inviteExpiresAt :: Maybe UTCTime -- ^ When the invite expires, if it does
+      , inviteScheduledEvent :: Maybe ScheduledEvent -- ^ The scheduled event of the invite, see `GetInviteDetailed`
+      , inviteFlags :: Maybe InviteFlags -- ^ Flags of a guild invite
+      , inviteRoleIds :: Maybe [RoleId] -- ^ Roles the invite assigns to the user who accepts it
       } deriving (Show, Read, Eq, Ord)
 
 instance FromJSON Invite where
   parseJSON = withObject "Invite" $ \o ->
     Invite <$>  o .: "code"
-           <*> (do g <- o .:? "guild"
-                   case g of Just g2 -> g2 .: "id"
-                             Nothing -> pure Nothing)
-           <*> ((o .:  "channel") >>= (.: "id"))
+           <*> partialId o "guild"
+           <*> partialId o "channel"
+           <*> o .:  "type"
+           <*> o .:? "inviter"
+           <*> o .:? "target_type"
+           <*> o .:? "target_user"
+           <*> partialId o "target_application"
+           <*> o .:? "approximate_presence_count"
+           <*> o .:? "approximate_member_count"
+           <*> o .:? "expires_at"
+           <*> o .:? "guild_scheduled_event"
+           <*> o .:? "flags"
+           <*> (o .:? "roles" >>= traverse (mapM (.: "id")))
+    where
+    -- the id of a partial object that may be missing or null
+    partialId :: FromJSON a => Object -> Key -> Parser (Maybe a)
+    partialId o key = o .:? key >>= traverse (.: "id")
 
--- | Invite code with additional metadata
-data InviteWithMeta = InviteWithMeta Invite InviteMeta
+-- | What an invite is for
+--
+-- See <https://discord.com/developers/docs/resources/invite#invite-object-invite-types>
+data InviteType
+  = InviteTypeGuild -- ^ A guild
+  | InviteTypeGroupDM -- ^ A group DM
+  | InviteTypeFriend -- ^ A friend
+  deriving (Show, Read, Data, Eq, Ord)
+
+instance InternalDiscordEnum InviteType where
+  discordTypeStartValue = InviteTypeGuild
+  fromDiscordType InviteTypeGuild = 0
+  fromDiscordType InviteTypeGroupDM = 1
+  fromDiscordType InviteTypeFriend = 2
+
+instance FromJSON InviteType where
+  parseJSON = discordTypeParseJSON "InviteType"
+
+-- | What a voice channel invite opens
+--
+-- See <https://discord.com/developers/docs/resources/invite#invite-object-invite-target-types>
+data InviteTargetType
+  = InviteTargetTypeStream -- ^ The stream of a user
+  | InviteTargetTypeEmbeddedApplication -- ^ An embedded application
+  | InviteTargetTypeRoleSubscriptionsPurchase -- ^ A purchase of role subscriptions, listed in Discord's OpenAPI file only
+  deriving (Show, Read, Data, Eq, Ord)
+
+instance InternalDiscordEnum InviteTargetType where
+  discordTypeStartValue = InviteTargetTypeStream
+  fromDiscordType InviteTargetTypeStream = 1
+  fromDiscordType InviteTargetTypeEmbeddedApplication = 2
+  fromDiscordType InviteTargetTypeRoleSubscriptionsPurchase = 3
+
+instance FromJSON InviteTargetType where
+  parseJSON = discordTypeParseJSON "InviteTargetType"
+
+-- | A flag of a guild invite
+--
+-- See <https://discord.com/developers/docs/resources/invite#invite-object-guild-invite-flags>
+data InviteFlag
+  = InviteFlagIsGuestInvite -- ^ A guest invite for a voice channel
+  deriving (Show, Read, Data, Eq, Ord)
+
+-- | The flags of a guild invite
+newtype InviteFlags = InviteFlags [InviteFlag]
+  deriving (Show, Read, Eq, Ord)
+
+instance InternalDiscordEnum InviteFlag where
+  discordTypeStartValue = InviteFlagIsGuestInvite
+  fromDiscordType InviteFlagIsGuestInvite = 1 `shift` 0
+
+instance FromJSON InviteFlags where
+  parseJSON = withScientific "InviteFlags" $ \s ->
+      let i = round s
+      in return $ InviteFlags (snd <$> filter (\(i',_) -> i .&. i' == i') discordTypeTable)
+
+-- | Invite code with additional metadata, which Discord may leave out
+data InviteWithMeta = InviteWithMeta Invite (Maybe InviteMeta)
+  deriving (Show, Read, Eq, Ord)
 
 instance FromJSON InviteWithMeta where
-  parseJSON ob = InviteWithMeta <$> parseJSON ob <*> parseJSON ob
+  parseJSON = withObject "InviteWithMeta" $ \o ->
+    InviteWithMeta <$> parseJSON (Object o)
+                   <*> if KM.member "uses" o then Just <$> parseJSON (Object o) else pure Nothing
 
 -- | Additional metadata about an invite.
 data InviteMeta = InviteMeta
-    { inviteCreator :: User    -- ^ The user that created the invite
-    , inviteUses    :: Integer -- ^ Number of times the invite has been used
+    { inviteUses    :: Integer -- ^ Number of times the invite has been used
     , inviteMax     :: Integer -- ^ Max number of times the invite can be used
     , inviteAge     :: Integer -- ^ The duration (in seconds) after which the invite expires
     , inviteTemp    :: Bool    -- ^ Whether this invite only grants temporary membership
     , inviteCreated :: UTCTime -- ^ When the invite was created
-    , inviteRevoked :: Bool    -- ^ If the invite is revoked
     } deriving (Show, Read, Eq, Ord)
 
 instance FromJSON InviteMeta where
   parseJSON = withObject "InviteMeta" $ \o ->
-    InviteMeta <$> o .: "inviter"
-               <*> o .: "uses"
+    InviteMeta <$> o .: "uses"
                <*> o .: "max_uses"
                <*> o .: "max_age"
                <*> o .: "temporary"
                <*> o .: "created_at"
-               <*> o .: "revoked"
+
+-- | The vanity invite of a guild
+--
+-- See <https://discord.com/developers/docs/resources/guild#get-guild-vanity-url>
+data GuildVanityURL = GuildVanityURL
+    { guildVanityURLCode :: Maybe T.Text -- ^ The invite code, if one is set
+    , guildVanityURLUses :: Integer -- ^ Number of times the invite has been used
+    } deriving (Show, Read, Eq, Ord)
+
+instance FromJSON GuildVanityURL where
+  parseJSON = withObject "GuildVanityURL" $ \o ->
+    GuildVanityURL <$> o .:? "code"
+                   <*> o .: "uses"
 
 -- | Represents the behavior of a third party account link.
 data Integration = Integration
