@@ -338,23 +338,76 @@ createChannelOptsToJSON name perms opts = objectFromMaybes optsJSON
 -- | Options for `ModifyGuild`
 --
 -- See <https://discord.com/developers/docs/resources/guild#modify-guild>
+--
+-- In a field of type @Maybe (Maybe a)@, 'Nothing' leaves the setting as it is, and 'Just Nothing'
+-- sends null.
 data ModifyGuildOpts = ModifyGuildOpts
   { modifyGuildOptsName         :: Maybe T.Text
-  , modifyGuildOptsAFKChannelId :: Maybe ChannelId
-  , modifyGuildOptsIcon         :: Maybe T.Text
+  , modifyGuildOptsAFKChannelId :: Maybe (Maybe ChannelId)
+  , modifyGuildOptsIcon         :: Maybe (Maybe T.Text)
   , modifyGuildOptsOwnerId      :: Maybe UserId
+  -- | The verification level, from 0 for none to 4 for very high
+  , modifyGuildOptsVerificationLevel :: Maybe (Maybe Integer)
+  -- | The default message notification level, 0 for all messages and 1 for only mentions
+  , modifyGuildOptsDefaultMessageNotifications :: Maybe (Maybe Integer)
+  -- | The explicit content filter, from 0 for off to 2 for every member
+  , modifyGuildOptsExplicitContentFilter :: Maybe (Maybe Integer)
+  -- | The seconds of silence before Discord moves a member to the AFK channel: 60, 300, 900, 1800,
+  -- or 3600
+  , modifyGuildOptsAFKTimeout :: Maybe Integer
+  -- | The splash as a @data:image/...;base64,...@ string, which needs the @INVITE_SPLASH@ feature
+  , modifyGuildOptsSplash :: Maybe (Maybe T.Text)
+  -- | The discovery splash as a @data:image/...;base64,...@ string, which needs the @DISCOVERABLE@
+  -- feature
+  , modifyGuildOptsDiscoverySplash :: Maybe (Maybe T.Text)
+  -- | The banner as a @data:image/...;base64,...@ string, which needs the @BANNER@ feature
+  , modifyGuildOptsBanner :: Maybe (Maybe T.Text)
+  -- | The channel for system messages, such as welcomes and boosts
+  , modifyGuildOptsSystemChannelId :: Maybe (Maybe ChannelId)
+  -- | The flags that switch off kinds of system message
+  , modifyGuildOptsSystemChannelFlags :: Maybe Integer
+  -- | The channel where Community guilds display rules and guidelines
+  , modifyGuildOptsRulesChannelId :: Maybe (Maybe ChannelId)
+  -- | The channel where the admins and moderators of Community guilds receive notices from Discord
+  , modifyGuildOptsPublicUpdatesChannelId :: Maybe (Maybe ChannelId)
+  -- | The preferred locale of a Community guild
+  , modifyGuildOptsPreferredLocale :: Maybe (Maybe T.Text)
+  -- | The guild features, of which Discord lets a request change only a few
+  , modifyGuildOptsFeatures :: Maybe [T.Text]
+  -- | The description of the guild
+  , modifyGuildOptsDescription :: Maybe (Maybe T.Text)
+  -- | Whether the guild shows the boost progress bar
+  , modifyGuildOptsPremiumProgressBarEnabled :: Maybe Bool
+  -- | The channel where the admins and moderators of Community guilds receive safety alerts
+  , modifyGuildOptsSafetyAlertsChannelId :: Maybe (Maybe ChannelId)
    -- Region
-   -- VerificationLevel
-   -- DefaultMessageNotification
-   -- ExplicitContentFilter
   } deriving (Show, Read, Eq, Ord)
+
+instance Default ModifyGuildOpts where
+  def = ModifyGuildOpts Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing
 
 instance ToJSON ModifyGuildOpts where
   toJSON ModifyGuildOpts{..} = objectFromMaybes
                                   ["name" .=? modifyGuildOptsName,
                                    "afk_channel_id" .=? modifyGuildOptsAFKChannelId,
                                    "icon" .=? modifyGuildOptsIcon,
-                                   "owner_id" .=? modifyGuildOptsOwnerId]
+                                   "owner_id" .=? modifyGuildOptsOwnerId,
+                                   "verification_level" .=? modifyGuildOptsVerificationLevel,
+                                   "default_message_notifications" .=? modifyGuildOptsDefaultMessageNotifications,
+                                   "explicit_content_filter" .=? modifyGuildOptsExplicitContentFilter,
+                                   "afk_timeout" .=? modifyGuildOptsAFKTimeout,
+                                   "splash" .=? modifyGuildOptsSplash,
+                                   "discovery_splash" .=? modifyGuildOptsDiscoverySplash,
+                                   "banner" .=? modifyGuildOptsBanner,
+                                   "system_channel_id" .=? modifyGuildOptsSystemChannelId,
+                                   "system_channel_flags" .=? modifyGuildOptsSystemChannelFlags,
+                                   "rules_channel_id" .=? modifyGuildOptsRulesChannelId,
+                                   "public_updates_channel_id" .=? modifyGuildOptsPublicUpdatesChannelId,
+                                   "preferred_locale" .=? modifyGuildOptsPreferredLocale,
+                                   "features" .=? modifyGuildOptsFeatures,
+                                   "description" .=? modifyGuildOptsDescription,
+                                   "premium_progress_bar_enabled" .=? modifyGuildOptsPremiumProgressBarEnabled,
+                                   "safety_alerts_channel_id" .=? modifyGuildOptsSafetyAlertsChannelId]
 
 data GuildMembersTiming = GuildMembersTiming
                           { guildMembersTimingLimit :: Maybe Int

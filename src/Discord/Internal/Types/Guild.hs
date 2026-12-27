@@ -59,6 +59,7 @@ data Guild = Guild
       , guildSubscriptionCount    :: Maybe Integer        -- ^ Number of boosts the guild has
       , guildPreferredLocale      :: T.Text               -- ^ Preferred locale of a community server
       , guildPublicUpdatesChannel :: Maybe ChannelId      -- ^ Id of channel where admins and mods get updates
+      , guildSafetyAlertsChannel  :: Maybe ChannelId      -- ^ Id of channel where admins and mods get safety alerts
       , guildMaxVideoUsers        :: Maybe Integer        -- ^ Maximum number of users in video channel
       , guildApproxMemberCount    :: Maybe Integer        -- ^ Approximate number of members in the guild (GET /guilds/<id> endpoint when with_counts is true)
       , guildApproxPresenceCount  :: Maybe Integer        -- ^ Approximate number of non-offline members in the guild (GET /guilds/<id> endpoint when with_counts is true)
@@ -105,6 +106,7 @@ instance FromJSON Guild where
           <*> o .:? "premium_subscription_count"
           <*> o .:  "preferred_locale"
           <*> o .:? "public_updates_channel_id"
+          <*> o .:? "safety_alerts_channel_id"
           <*> o .:? "max_video_channel_users"
           <*> o .:? "approximate_member_count"
           <*> o .:? "approximate_presence_count"
