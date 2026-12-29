@@ -114,13 +114,15 @@ instance FromJSON Guild where
           <*> o .:? "stickers"
           <*> o .: "premium_progress_bar_enabled"
 
-newtype GuildUnavailable = GuildUnavailable
+data GuildUnavailable = GuildUnavailable
       { idOnceAvailable :: GuildId
+      , guildIsUnavailable :: Bool -- ^ Whether Discord cannot serve the guild. In a GuildDelete event, True means an outage, and False that the bot left or was removed
       } deriving (Show, Read, Eq, Ord)
 
 instance FromJSON GuildUnavailable where
   parseJSON = withObject "GuildUnavailable" $ \o ->
        GuildUnavailable <$> o .: "id"
+                        <*> o .:? "unavailable" .!= False
 
 data PresenceInfo = PresenceInfo
   { presenceUserId     :: UserId
