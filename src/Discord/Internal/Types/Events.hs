@@ -34,6 +34,10 @@ data Event =
     Ready                      Int User [GuildUnavailable] T.Text HostName (Maybe Shard) PartialApplication
   -- | Response to a @Resume@ gateway command
   | Resumed                    [T.Text]
+  -- | The connection to the Discord gateway was dropped. This is most likely due to a
+  -- network issue between the app and Discord. The library will attempt to reconnect
+  -- automatically. All events that come after this will be for the new connection.
+  | GatewayDisconnected
   -- | New auto moderation rule was created, requires the AutoModerationConfiguration intent
   | AutoModerationRuleCreate   AutoModerationRule
   -- | Auto moderation rule was changed, requires the AutoModerationConfiguration intent
@@ -128,6 +132,7 @@ data Event =
 data EventInternalParse =
     InternalReady                      Int User [GuildUnavailable] T.Text HostName (Maybe Shard) PartialApplication
   | InternalResumed                    [T.Text]
+  | InternalGatewayDisconnected
   | InternalAutoModerationRuleCreate   AutoModerationRule
   | InternalAutoModerationRuleUpdate   AutoModerationRule
   | InternalAutoModerationRuleDelete   AutoModerationRule
