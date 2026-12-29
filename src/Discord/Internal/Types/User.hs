@@ -119,7 +119,7 @@ data GuildMember = GuildMember
       , memberNick     :: Maybe T.Text -- ^ User's guild nickname
       , memberAvatar   :: Maybe T.Text -- ^ User's guild avatar hash
       , memberRoles    :: [RoleId] -- ^ Array of role ids
-      , memberJoinedAt :: UTCTime -- ^ When the user joined the guild
+      , memberJoinedAt :: Maybe UTCTime -- ^ When the user joined the guild, missing for some guests
       , memberPremiumSince :: Maybe UTCTime -- ^ When the user started boosting the guild
       , memberDeaf     :: Bool -- ^ Whether the user is deafened
       , memberMute     :: Bool -- ^ Whether the user is muted
@@ -134,7 +134,7 @@ instance FromJSON GuildMember where
                 <*> o .:? "nick"
                 <*> o .:? "avatar"
                 <*> o .:  "roles"
-                <*> o .:  "joined_at"
+                <*> o .:? "joined_at"
                 <*> o .:? "premium_since"
                 <*> o .:  "deaf"
                 <*> o .:  "mute"
