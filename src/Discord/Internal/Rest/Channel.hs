@@ -11,6 +11,8 @@ module Discord.Internal.Rest.Channel
   , ReactionTiming(..)
   , MessageTiming(..)
   , ChannelInviteOpts(..)
+  , InviteTarget(..)
+  , InviteTargetUsers(..)
   , ModifyChannelOpts(..)
   , ChannelPermissionsOpts(..)
   , GroupDMAddRecipientOpts(..)
@@ -28,8 +30,10 @@ import Data.Aeson
 import Data.Default (Default, def)
 import Text.Emoji (emojiFromAlias)
 import qualified Data.Text as T
+import qualified Data.ByteString as B
 import qualified Data.ByteString.Lazy as BL
-import Network.HTTP.Client.MultipartFormData (partBS)
+import Network.HTTP.Client (RequestBody (RequestBodyBS))
+import Network.HTTP.Client.MultipartFormData (partBS, partFileRequestBody)
 import Network.HTTP.Req ((/:), (/~))
 import qualified Network.HTTP.Req as R
 
@@ -207,14 +211,56 @@ data ChannelInviteOpts = ChannelInviteOpts
   , -- | Don't reuse a similar invite. Useful for creating many unique one time
     -- use invites
     channelInviteOptsDontReuseSimilarInvite :: Maybe Bool
+  , -- | What the invite opens in its voice channel
+    channelInviteOptsTarget                 :: Maybe InviteTarget
+  , -- | The only users who can see and accept the invite
+    channelInviteOptsTargetUsers            :: Maybe InviteTargetUsers
+  , -- | Roles given to a user who accepts the invite. Requires the 'MANAGE_ROLES'
+    -- permission, and none with higher permissions than the bot's
+    channelInviteOptsRoleIds                :: Maybe [RoleId]
   } deriving (Show, Read, Eq, Ord)
 
+instance Default ChannelInviteOpts where
+  def = ChannelInviteOpts Nothing Nothing Nothing Nothing Nothing Nothing Nothing
+
+-- | What a voice channel invite opens
+--
+-- See <https://discord.com/developers/docs/resources/channel#create-channel-invite>
+data InviteTarget
+  = -- | The stream of this user, who must be streaming in the channel
+    InviteTargetStream UserId
+  | -- | This embedded application, which must have the @EMBEDDED@ flag
+    InviteTargetApplication ApplicationId
+  deriving (Show, Read, Eq, Ord)
+
+-- | The users who can see and accept an invite
+--
+-- See <https://discord.com/developers/docs/resources/channel#create-channel-invite>
+data InviteTargetUsers
+  = -- | At most 1000 users
+    InviteTargetUserIds [UserId]
+  | -- | A CSV file with a single column of user ids
+    InviteTargetUsersFile B.ByteString
+  deriving (Show, Read, Eq, Ord)
+
 instance ToJSON ChannelInviteOpts where
-  toJSON ChannelInviteOpts{..} = objectFromMaybes
+  toJSON ChannelInviteOpts{..} = objectFromMaybes $
                          ["max_age" .=? channelInviteOptsMaxAgeSeconds,
                           "max_uses" .=? channelInviteOptsMaxUsages,
                           "temporary" .=? channelInviteOptsIsTemporary,
-                          "unique" .=? channelInviteOptsDontReuseSimilarInvite ]
+                          "unique" .=? channelInviteOptsDontReuseSimilarInvite,
+                          "role_ids" .=? channelInviteOptsRoleIds ]
+                         <> target channelInviteOptsTarget
+                         <> users channelInviteOptsTargetUsers
+    where
+    target (Just (InviteTargetStream user)) =
+      ["target_type" .== (1 :: Int), "target_user_id" .== user]
+    target (Just (InviteTargetApplication app)) =
+      ["target_type" .== (2 :: Int), "target_application_id" .== app]
+    target Nothing = []
+    users (Just (InviteTargetUserIds ids)) = ["target_user_ids" .== ids]
+    -- a file is a part of its own in the request
+    users _ = []
 
 -- | Options for `ModifyChannel` requests
 data ModifyChannelOpts = ModifyChannelOpts
@@ -616,7 +662,13 @@ channelJsonRequest c = case c of
       Get (channels /~ chan /: "invites") mempty
 
   (CreateChannelInvite chan patch) ->
-      Post (channels /~ chan /: "invites") (pure (R.ReqBodyJson patch)) mempty
+      let url = channels /~ chan /: "invites"
+      in case channelInviteOptsTargetUsers patch of
+           Just (InviteTargetUsersFile file) ->
+             let payloadPart = partBS "payload_json" $ BL.toStrict $ encode patch
+                 filePart = partFileRequestBody "target_users_file" "target_users.csv" (RequestBodyBS file)
+             in Post url (R.reqBodyMultipart [payloadPart, filePart]) mempty
+           _ -> Post url (pure (R.ReqBodyJson patch)) mempty
 
   (DeleteChannelPermission chan overwriteId) ->
       Delete (channels /~ chan /: "permissions" /~ either unId unId overwriteId) mempty
