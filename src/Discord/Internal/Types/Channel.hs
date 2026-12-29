@@ -31,6 +31,8 @@ module Discord.Internal.Types.Channel (
   , uploadsToParts
   , Nonce (..)
   , MessageReference (..)
+  , MessageReferenceType (..)
+  , MessageSnapshot (..)
   , MessageType (..)
   , MessageActivity (..)
   , MessageActivityType (..)
@@ -928,6 +930,7 @@ data Message = Message
   , messageThread             :: Maybe Channel            -- ^ the thread that was started from this message, includes thread member object
   , messageComponents         :: [ActionRow]              -- ^ sent if the message contains components like buttons, action rows, or other interactive components
   , messageStickerItems       :: [StickerItem]            -- ^ sent if the message contains stickers
+  , messageSnapshots          :: [MessageSnapshot]        -- ^ the message that was forwarded, if this one forwards one
   } deriving (Show, Read, Eq, Ord)
 
 instance FromJSON Message where
@@ -965,6 +968,7 @@ instance FromJSON Message where
             <*> o .:? "thread"
             <*> o .:? "components" .!= []
             <*> o .:? "sticker_items" .!= []
+            <*> o .:? "message_snapshots" .!= []
 
 
 instance ToJSON Message where
@@ -998,6 +1002,7 @@ instance ToJSON Message where
       , "thread" .=? messageThread
       , "components" .== messageComponents
       , "sticker_items" .== messageStickerItems
+      , "message_snapshots" .== messageSnapshots
       ]
 
 -- | Data constructor for a part of MessageDetailedOpts.
@@ -1183,6 +1188,7 @@ data MessageReference = MessageReference
   , referenceChannelId      :: Maybe ChannelId  -- ^ id of the originating message's channel
   , referenceGuildId        :: Maybe GuildId    -- ^ id of the originating message's guild
   , failIfNotExists         :: Bool             -- ^ Whether to not send if reference not exist
+  , referenceType           :: MessageReferenceType -- ^ Whether this is a reply or a forward
   } deriving (Show, Read, Eq, Ord)
 
 instance FromJSON MessageReference where
@@ -1191,6 +1197,7 @@ instance FromJSON MessageReference where
                      <*> o .:? "channel_id"
                      <*> o .:? "guild_id"
                      <*> o .:? "fail_if_not_exists" .!= True
+                     <*> o .:? "type" .!= MessageReferenceTypeDefault
 
 instance ToJSON MessageReference where
   toJSON MessageReference{..} = objectFromMaybes
@@ -1198,6 +1205,7 @@ instance ToJSON MessageReference where
               , "channel_id" .== referenceChannelId
               , "guild_id" .== referenceGuildId
               , "fail_if_not_exists" .== failIfNotExists
+              , "type" .== referenceType
               ]
 
 instance Default MessageReference where
@@ -1205,7 +1213,79 @@ instance Default MessageReference where
                          , referenceChannelId = Nothing
                          , referenceGuildId   = Nothing
                          , failIfNotExists    = False
+                         , referenceType      = MessageReferenceTypeDefault
                          }
+
+data MessageReferenceType
+  = MessageReferenceTypeDefault -- ^ A reply, or another reference to a message
+  | MessageReferenceTypeForward -- ^ A forward, with the message in 'messageSnapshots'
+  | MessageReferenceTypeUnknown Int -- ^ A type the library doesn't know, by its number
+  deriving (Show, Read, Eq, Ord)
+
+instance ToJSON MessageReferenceType where
+  toJSON referenceType = toJSON $ case referenceType of
+    MessageReferenceTypeDefault -> 0
+    MessageReferenceTypeForward -> 1
+    MessageReferenceTypeUnknown n -> n
+
+instance FromJSON MessageReferenceType where
+  parseJSON value = do
+    n <- parseJSON value
+    pure $ case n of
+      0 -> MessageReferenceTypeDefault
+      1 -> MessageReferenceTypeForward
+      _ -> MessageReferenceTypeUnknown n
+
+-- | A forwarded message, as it was when it was forwarded. Discord sends only
+-- these of its fields, so it has no id or author.
+--
+-- Reference: https://docs.discord.com/developers/resources/message#message-snapshot-object
+data MessageSnapshot = MessageSnapshot
+  { messageSnapshotType         :: MessageType        -- ^ What type of message it is
+  , messageSnapshotContent      :: Text               -- ^ Contents of the message
+  , messageSnapshotTimestamp    :: UTCTime            -- ^ When the message was sent
+  , messageSnapshotEdited       :: Maybe UTCTime      -- ^ When/if the message was edited
+  , messageSnapshotMentions     :: [User]             -- ^ 'User's specifically mentioned in the message
+  , messageSnapshotMentionRoles :: [RoleId]           -- ^ 'Role's specifically mentioned in the message
+  , messageSnapshotAttachments  :: [Attachment]       -- ^ Any attached files
+  , messageSnapshotEmbeds       :: [Embed]            -- ^ Any embedded content
+  , messageSnapshotFlags        :: Maybe MessageFlags -- ^ Various message flags
+  , messageSnapshotComponents   :: [ActionRow]        -- ^ Buttons, action rows and other components
+  , messageSnapshotStickerItems :: [StickerItem]      -- ^ The stickers of the message
+  } deriving (Show, Read, Eq, Ord)
+
+instance FromJSON MessageSnapshot where
+  parseJSON = withObject "MessageSnapshot" $ \snapshot -> do
+    o <- snapshot .: "message"
+    MessageSnapshot <$> o .:  "type"
+                    <*> o .:? "content" .!= ""
+                    <*> o .:? "timestamp" .!= epochTime
+                    <*> o .:? "edited_timestamp"
+                    <*> o .:? "mentions" .!= []
+                    <*> o .:? "mention_roles" .!= []
+                    <*> o .:? "attachments" .!= []
+                    <*> o .:  "embeds"
+                    <*> o .:? "flags"
+                    <*> o .:? "components" .!= []
+                    <*> o .:? "sticker_items" .!= []
+
+instance ToJSON MessageSnapshot where
+  toJSON MessageSnapshot{..} = object [("message", message)]
+    where
+      message :: Value
+      message = objectFromMaybes
+        [ "type" .== messageSnapshotType
+        , "content" .== messageSnapshotContent
+        , "timestamp" .== messageSnapshotTimestamp
+        , "edited_timestamp" .=? messageSnapshotEdited
+        , "mentions" .== messageSnapshotMentions
+        , "mention_roles" .== messageSnapshotMentionRoles
+        , "attachments" .== messageSnapshotAttachments
+        , "embeds" .== messageSnapshotEmbeds
+        , "flags" .=? messageSnapshotFlags
+        , "components" .== messageSnapshotComponents
+        , "sticker_items" .== messageSnapshotStickerItems
+        ]
 
 
 data MessageType
