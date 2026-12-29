@@ -34,9 +34,9 @@ data Event =
     Ready                      Int User [GuildUnavailable] T.Text HostName (Maybe Shard) PartialApplication
   -- | Response to a @Resume@ gateway command
   | Resumed                    [T.Text]
-  -- | A gateway connection closed or dropped. Comes after that connection's
-  -- last event, before the library reconnects. A bot that stops for good
-  -- may not get it
+  -- | The connection to the Discord gateway was dropped. This is most likely due to a
+  -- network issue between the app and Discord. The library will attempt to reconnect
+  -- automatically. All events that come after this will be for the new connection.
   | GatewayDisconnected
   -- | New auto moderation rule was created, requires the AutoModerationConfiguration intent
   | AutoModerationRuleCreate   AutoModerationRule
