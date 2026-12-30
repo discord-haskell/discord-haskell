@@ -435,7 +435,12 @@ instance FromJSON IntegrationAccount where
   parseJSON = withObject "IntegrationAccount" $ \o ->
     IntegrationAccount <$> o .: "id" <*> o .: "name"
 
--- | Represents an image to be used in third party sites to link to a discord channel
+-- | Represents the settings for the guild widget. When this is enabled for a guild,
+-- some metadata (online users, voice channels, etc) will be available as a public
+-- unauthenticated API at @https://discord.com/api/guilds/\<guild_id\>/widget.json@.
+-- Additionally Discord will provide a premade @iframe@ that you can embed in a
+-- website, at @https://discord.com/widget?id=\<guild_id\>@.
+-- If a channel ID is configured, the widget will contain an invite link as well.
 data GuildWidget = GuildWidget
       { widgetEnabled :: Bool      -- ^ Whether the widget is enabled
       , widgetChannelId :: Maybe ChannelId -- ^ The widget channel id, 'Nothing' for no invite channel
