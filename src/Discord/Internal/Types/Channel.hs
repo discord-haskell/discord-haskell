@@ -941,7 +941,7 @@ instance FromJSON Message where
                       Nothing -> pure a
                       Just _ -> pure $ a { userIsWebhook = True })
             <*> o .:? "member"
-            <*> o .:? "content" .!= ""
+            <*> o .:  "content"
             <*> o .:? "timestamp" .!= epochTime
             <*> o .:? "edited_timestamp"
             <*> o .:? "tts" .!= False
@@ -1246,6 +1246,7 @@ data MessageType
   | MessageTypeGuildIncidentReportFalseAlarm
   | MessageTypePurchaseNotification
   | MessageTypePollResult
+  | MessageTypeUnknown Int -- ^ A type the library doesn't know, by its number
   deriving (Show, Read, Data, Eq, Ord)
 
 instance InternalDiscordEnum MessageType where
@@ -1287,6 +1288,8 @@ instance InternalDiscordEnum MessageType where
   fromDiscordType MessageTypeGuildIncidentReportFalseAlarm = 39
   fromDiscordType MessageTypePurchaseNotification = 44
   fromDiscordType MessageTypePollResult = 46
+  fromDiscordType (MessageTypeUnknown n) = n
+  discordTypeUnknown = Just MessageTypeUnknown
 
 instance ToJSON MessageType where
   toJSON = toJSON . fromDiscordType
@@ -1316,6 +1319,8 @@ data MessageActivityType
   | MessageActivityTypeSpectate -- ^ Spectate a Rich Presence event
   | MessageActivityTypeListen -- ^ Listen to a Rich Presence event
   | MessageActivityTypeJoinRequest -- ^ Request to join a Rich Presence event
+  | MessageActivityTypeStreamRequest -- ^ Request to stream
+  | MessageActivityTypeUnknown Int -- ^ A type the library doesn't know, by its number
   deriving (Show, Read, Data, Eq, Ord)
 
 instance InternalDiscordEnum MessageActivityType where
@@ -1323,7 +1328,10 @@ instance InternalDiscordEnum MessageActivityType where
   fromDiscordType MessageActivityTypeJoin = 1
   fromDiscordType MessageActivityTypeSpectate = 2
   fromDiscordType MessageActivityTypeListen = 3
-  fromDiscordType MessageActivityTypeJoinRequest = 4
+  fromDiscordType MessageActivityTypeJoinRequest = 5
+  fromDiscordType MessageActivityTypeStreamRequest = 6
+  fromDiscordType (MessageActivityTypeUnknown n) = n
+  discordTypeUnknown = Just MessageActivityTypeUnknown
 
 instance ToJSON MessageActivityType where
   toJSON = toJSON . fromDiscordType
@@ -1342,6 +1350,10 @@ data MessageFlag =
   | MessageFlagEphemeral
   | MessageFlagLoading
   | MessageFlagFailedToMentionRollesInThread
+  | MessageFlagSuppressNotifications
+  | MessageFlagIsVoiceMessage
+  | MessageFlagHasSnapshot
+  | MessageFlagIsComponentsV2
   deriving (Show, Read, Eq, Data, Ord)
 
 newtype MessageFlags = MessageFlags [MessageFlag]
@@ -1358,6 +1370,10 @@ instance InternalDiscordEnum MessageFlag where
   fromDiscordType MessageFlagEphemeral = 1 `shift` 6
   fromDiscordType MessageFlagLoading = 1 `shift` 7
   fromDiscordType MessageFlagFailedToMentionRollesInThread = 1 `shift` 8
+  fromDiscordType MessageFlagSuppressNotifications = 1 `shift` 12
+  fromDiscordType MessageFlagIsVoiceMessage = 1 `shift` 13
+  fromDiscordType MessageFlagHasSnapshot = 1 `shift` 14
+  fromDiscordType MessageFlagIsComponentsV2 = 1 `shift` 15
 
 instance ToJSON MessageFlags where
   toJSON (MessageFlags fs) = Number $ fromInteger $ fromIntegral $ foldr (.|.) 0 (fromDiscordType <$> fs)

@@ -22,20 +22,26 @@ module Discord.Internal.Types.Components
   )
 where
 
+import Control.Applicative ((<|>))
 import Data.Aeson
 import Data.Aeson.Types (Parser)
 import Data.Foldable (Foldable (toList))
 import Data.Scientific (Scientific)
 import qualified Data.Text as T
 import Discord.Internal.Types.Emoji (Emoji)
-import Discord.Internal.Types.Prelude (objectFromMaybes, (.==), (.=?), ChannelTypeOption)
+import Discord.Internal.Types.Prelude (objectFromMaybes, (.==), (.=?), ChannelTypeOption, Snowflake)
 
 -- | Container for other message Components
-data ActionRow = ActionRowButtons [Button] | ActionRowSelectMenu SelectMenu
+data ActionRow
+  = ActionRowButtons [Button]
+  | ActionRowSelectMenu SelectMenu
+  | -- | A component the library can't read, kept as Discord sent it
+    ActionRowUnknown Value
   deriving (Show, Read, Eq, Ord)
 
 instance FromJSON ActionRow where
-  parseJSON =
+  -- A component that can't be read is kept, so its message still arrives
+  parseJSON raw =
     withObject
       "ActionRow"
       ( \cs -> do
@@ -59,12 +65,16 @@ instance FromJSON ActionRow where
                     c
             _ -> fail $ "expected action row type (1), got: " ++ show t
       )
+      raw
+      <|> pure (ActionRowUnknown raw)
 
 instance ToJSON ActionRow where
   toJSON (ActionRowButtons bs) = object [("type", Number 1), ("components", toJSON bs)]
   toJSON (ActionRowSelectMenu bs) = object [("type", Number 1), ("components", toJSON [bs])]
+  toJSON (ActionRowUnknown component) = component
 
--- | Component type for a button, split into URL button and not URL button.
+-- | Component type for a button, split into URL button, premium button and the
+-- other buttons.
 --
 -- Don't directly send button components - they need to be within an action row.
 data Button
@@ -91,6 +101,12 @@ data Button
         -- | What emoji is displayed on the button
         buttonEmoji :: Maybe Emoji
       }
+  | ButtonPremium
+      { -- | The SKU that the button sells
+        buttonSKUId :: Snowflake,
+        -- | Whether the button is disabled
+        buttonDisabled :: Bool
+      }
   deriving (Show, Read, Eq, Ord)
 
 -- | Takes the label and the custom id of the button that is to be generated.
@@ -116,6 +132,10 @@ instance FromJSON Button where
                     <*> return disabled
                     <*> return label
                     <*> return partialEmoji
+                6 ->
+                  ButtonPremium
+                    <$> v .: "sku_id"
+                    <*> return disabled
                 _ ->
                   Button
                     <$> v .: "custom_id"
@@ -135,6 +155,13 @@ instance ToJSON Button where
         "disabled" .== buttonDisabled,
         "url" .== buttonUrl,
         "emoji" .=? buttonEmoji
+      ]
+  toJSON ButtonPremium {..} =
+    objectFromMaybes
+      [ "type" .== Number 2,
+        "style" .== Number 6,
+        "disabled" .== buttonDisabled,
+        "sku_id" .== buttonSKUId
       ]
   toJSON Button {..} =
     objectFromMaybes
@@ -248,7 +275,7 @@ instance FromJSON SelectMenuData where
           5 -> pure SelectMenuDataUser
           6 -> pure SelectMenuDataRole
           7 -> pure SelectMenuDataMentionable
-          8 -> SelectMenuDataChannels <$> v .: "channel_types"
+          8 -> SelectMenuDataChannels <$> v .:? "channel_types" .!= []
           _ -> fail ("unknown select menu data type: " <> show t)
 
 -- | A single option in a select menu.
