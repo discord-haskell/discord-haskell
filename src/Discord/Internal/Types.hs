@@ -46,6 +46,7 @@ userFacingEvent event = case event of
   InternalAutoModerationRuleUpdate a -> AutoModerationRuleUpdate a
   InternalAutoModerationRuleDelete a -> AutoModerationRuleDelete a
   InternalAutoModerationActionExecution a -> AutoModerationActionExecution a
+  InternalApplicationCommandPermissionsUpdate a -> ApplicationCommandPermissionsUpdate a
   InternalChannelCreate a -> ChannelCreate a
   InternalChannelUpdate a -> ChannelUpdate a
   InternalChannelDelete a -> ChannelDelete a

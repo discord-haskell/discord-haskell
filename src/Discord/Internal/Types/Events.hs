@@ -24,6 +24,7 @@ import Discord.Internal.Types.AuditLog (AuditLogEntry)
 import Discord.Internal.Types.AutoModeration (AutoModerationRule, AutoModerationRuleAction, AutoModerationRuleTriggerType)
 import Discord.Internal.Types.User (User, GuildMember)
 import Discord.Internal.Types.Interactions (Interaction)
+import Discord.Internal.Types.ApplicationCommands (GuildApplicationCommandPermissions)
 import Discord.Internal.Types.Emoji (Emoji, Sticker)
 import Discord.Internal.Types.ScheduledEvents (ScheduledEvent)
 
@@ -42,6 +43,9 @@ data Event =
   | AutoModerationRuleDelete   AutoModerationRule
   -- | Action from an auto moderation rule was executed, requires the AutoModerationExecution intent
   | AutoModerationActionExecution  AutoModerationActionExecuteInfo
+  -- | an application command's permissions were updated. The id is the application's when they
+  -- apply to all commands without permissions of their own
+  | ApplicationCommandPermissionsUpdate GuildApplicationCommandPermissions
   -- | new guild channel created
   | ChannelCreate              Channel
   -- | channel was updated
@@ -154,6 +158,7 @@ data EventInternalParse =
   | InternalAutoModerationRuleUpdate   AutoModerationRule
   | InternalAutoModerationRuleDelete   AutoModerationRule
   | InternalAutoModerationActionExecution AutoModerationActionExecuteInfo
+  | InternalApplicationCommandPermissionsUpdate GuildApplicationCommandPermissions
   | InternalChannelCreate              Channel
   | InternalChannelUpdate              Channel
   | InternalChannelDelete              Channel
@@ -522,6 +527,7 @@ eventParse t o = case t of
     "AUTO_MODERATION_RULE_UPDATE" -> InternalAutoModerationRuleUpdate <$> reparse o
     "AUTO_MODERATION_RULE_DELETE" -> InternalAutoModerationRuleDelete <$> reparse o
     "AUTO_MODERATION_ACTION_EXECUTION" -> InternalAutoModerationActionExecution <$> reparse o
+    "APPLICATION_COMMAND_PERMISSIONS_UPDATE" -> InternalApplicationCommandPermissionsUpdate <$> reparse o
     "CHANNEL_CREATE"            -> InternalChannelCreate             <$> reparse o
     "CHANNEL_UPDATE"            -> InternalChannelUpdate             <$> reparse o
     "CHANNEL_DELETE"            -> InternalChannelDelete             <$> reparse o
