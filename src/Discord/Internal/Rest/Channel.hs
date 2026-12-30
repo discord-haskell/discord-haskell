@@ -78,7 +78,7 @@ data ChannelRequest a where
   -- | Edits a permission overrides for a channel.
   EditChannelPermissions    :: ChannelId -> Either RoleId UserId -> ChannelPermissionsOpts -> ChannelRequest ()
   -- | Gets all instant invites to a channel.
-  GetChannelInvites         :: ChannelId -> ChannelRequest Object
+  GetChannelInvites         :: ChannelId -> ChannelRequest [InviteWithMeta]
   -- | Creates an instant invite to a channel.
   CreateChannelInvite       :: ChannelId -> ChannelInviteOpts -> ChannelRequest Invite
   -- | Deletes a permission override from a channel.

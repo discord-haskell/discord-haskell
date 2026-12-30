@@ -125,9 +125,9 @@ data GuildRequest a where
   -- | Returns a list of 'VoiceRegion' objects for the guild. Unlike the similar /voice
   --   route, this returns VIP servers when the guild is VIP-enabled.
   GetGuildVoiceRegions     :: GuildId -> GuildRequest [VoiceRegion]
-  -- | Returns a list of 'Invite' objects for the guild. Requires the 'MANAGE_GUILD'
-  --   permission.
-  GetGuildInvites          :: GuildId -> GuildRequest [Invite]
+  -- | Returns a list of 'Invite' objects for the guild. Requires the 'MANAGE_GUILD' or
+  --   'VIEW_AUDIT_LOG' permission, and the metadata comes only with 'MANAGE_GUILD'.
+  GetGuildInvites          :: GuildId -> GuildRequest [InviteWithMeta]
   -- | Return a list of 'Integration' objects for the guild. Requires the 'MANAGE_GUILD'
   --   permission.
   GetGuildIntegrations     :: GuildId -> GuildRequest [Integration]
@@ -149,8 +149,8 @@ data GuildRequest a where
   --   JSON and modified. Requires the 'MANAGE_GUILD' permission. Returns the updated
   --   'GuildWidget' object.
   ModifyGuildWidget        :: GuildId -> GuildWidget -> GuildRequest GuildWidget
-  -- | Vanity URL
-  GetGuildVanityURL        :: GuildId -> GuildRequest T.Text
+  -- | Returns the vanity invite of the guild. Requires the 'MANAGE_GUILD' permission
+  GetGuildVanityURL        :: GuildId -> GuildRequest GuildVanityURL
 
 -- | Options for `ModifyGuildIntegration`
 data ModifyGuildIntegrationOpts = ModifyGuildIntegrationOpts
