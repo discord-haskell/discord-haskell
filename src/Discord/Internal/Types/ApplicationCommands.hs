@@ -758,11 +758,11 @@ instance ToJSON GuildApplicationCommandPermissions where
       ]
 
 -- | Application command permissions allow you to enable or disable commands for
--- specific users or roles within a guild.
+-- specific users, roles or channels within a guild.
 data ApplicationCommandPermissions = ApplicationCommandPermissions
-  { -- | The id of the role or user.
+  { -- | The id of the role, user or channel.
     applicationCommandPermissionsId :: Snowflake,
-    -- | Choose either role (1) or user (2).
+    -- | Choose either role (1), user (2) or channel (3).
     applicationCommandPermissionsType :: Integer,
     -- | Whether to allow or not.
     applicationCommandPermissionsPermission :: Bool

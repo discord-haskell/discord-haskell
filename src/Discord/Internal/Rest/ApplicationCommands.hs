@@ -92,7 +92,7 @@ data ApplicationCommandRequest a where
   -- | Fetches permissions for all commands for your application in a guild. 
   GetGuildApplicationCommandPermissions :: ApplicationId
                                         -> GuildId
-                                        -> ApplicationCommandRequest GuildApplicationCommandPermissions
+                                        -> ApplicationCommandRequest [GuildApplicationCommandPermissions]
   -- | Fetches permissions for a specific command for your application in a guild.
   GetApplicationCommandPermissions :: ApplicationId
                                    -> GuildId
