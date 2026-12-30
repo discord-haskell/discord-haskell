@@ -15,8 +15,8 @@ import Discord.Internal.Types.User
 data Emoji = Emoji
   { -- | The emoji id
     emojiId :: Maybe EmojiId,
-    -- | The emoji name
-    emojiName :: T.Text,
+    -- | The emoji name, missing for a deleted custom emoji in a reaction
+    emojiName :: Maybe T.Text,
     -- | Roles the emoji is active for
     emojiRoles :: Maybe [RoleId],
     -- | User that created this emoji
@@ -30,12 +30,12 @@ data Emoji = Emoji
 
 -- | Make an emoji with only a name
 mkEmoji :: T.Text -> Emoji
-mkEmoji t = Emoji Nothing t Nothing Nothing Nothing Nothing
+mkEmoji t = Emoji Nothing (Just t) Nothing Nothing Nothing Nothing
 
 instance FromJSON Emoji where
   parseJSON = withObject "Emoji" $ \o ->
     Emoji <$> o .:? "id"
-      <*> o .: "name"
+      <*> o .:? "name"
       <*> o .:? "roles"
       <*> o .:? "user"
       <*> o .:? "managed"
@@ -152,6 +152,9 @@ data StickerFormatType
   = StickerFormatTypePNG
   | StickerFormatTypeAPNG
   | StickerFormatTypeLOTTIE
+  | StickerFormatTypeGIF
+  | -- | A format the library doesn't know, by its number
+    StickerFormatTypeUnknown Int
   deriving (Show, Read, Eq, Ord, Data)
 
 instance InternalDiscordEnum StickerFormatType where
@@ -159,6 +162,9 @@ instance InternalDiscordEnum StickerFormatType where
   fromDiscordType StickerFormatTypePNG = 1
   fromDiscordType StickerFormatTypeAPNG = 2
   fromDiscordType StickerFormatTypeLOTTIE = 3
+  fromDiscordType StickerFormatTypeGIF = 4
+  fromDiscordType (StickerFormatTypeUnknown n) = n
+  discordTypeUnknown = Just StickerFormatTypeUnknown
 
 instance ToJSON StickerFormatType where
   toJSON = toJSON . fromDiscordType

@@ -61,7 +61,7 @@ module Discord.Internal.Types.Prelude
  where
 
 import Data.Bits (Bits(shiftR))
-import Data.Data (Data (dataTypeOf), dataTypeConstrs, fromConstr)
+import Data.Data (Data (dataTypeOf, gmapQ), dataTypeConstrs, fromConstr)
 import Data.Word (Word64)
 import Data.Maybe (catMaybes)
 import Text.Read (readMaybe)
@@ -233,20 +233,27 @@ External packages exist, but bloat our dependencies
 class Data a => InternalDiscordEnum a where
   discordTypeStartValue :: a
   fromDiscordType :: a -> Int
+  -- | The constructor that keeps a number the library doesn't know, for a type
+  -- that has one
+  discordTypeUnknown :: Maybe (Int -> a)
+  discordTypeUnknown = Nothing
   discordTypeTable :: [(Int, a)]
   discordTypeTable =  map (\d -> (fromDiscordType d, d)) (makeTable discordTypeStartValue)
     where
+      -- A constructor with a field names no single number, so it's left out
       makeTable :: Data b => b -> [b]
-      makeTable t = map fromConstr (dataTypeConstrs $ dataTypeOf t)
+      makeTable t = filter (null . gmapQ (const ())) $ map fromConstr (dataTypeConstrs $ dataTypeOf t)
 
   discordTypeParseJSON :: String -> Value -> Parser a
   discordTypeParseJSON name =
     withScientific
       name
       ( \i -> do
-          case maybeInt i >>= (`lookup` discordTypeTable) of
-            Nothing -> fail $ "could not parse type: " ++ show i
-            Just d -> return d
+          case maybeInt i of
+            Just n
+              | Just d <- lookup n discordTypeTable -> return d
+              | Just unknown <- discordTypeUnknown -> return (unknown n)
+            _ -> fail $ "could not parse type: " ++ show i
       )
     where
       maybeInt i
