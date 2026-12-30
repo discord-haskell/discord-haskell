@@ -251,12 +251,31 @@ data CreateGuildChannelOpts
     createGuildChannelOptsTopic :: Maybe T.Text
   , createGuildChannelOptsUserMessageRateDelay :: Maybe Integer
   , createGuildChannelOptsIsNSFW :: Maybe Bool
-  , createGuildChannelOptsCategoryId :: Maybe ChannelId }
+  , createGuildChannelOptsCategoryId :: Maybe ChannelId
+  , createGuildChannelOptsPosition :: Maybe Integer
+  , createGuildChannelOptsDefaultAutoArchive :: Maybe Integer
+  , createGuildChannelOptsDefaultThreadUserMessageRateDelay :: Maybe Integer
+  , createGuildChannelOptsFlags :: Maybe ChannelFlags }
+  -- | Create an announcement channel
+  | CreateGuildChannelOptsAnnouncement {
+    createGuildChannelOptsTopic :: Maybe T.Text
+  , createGuildChannelOptsIsNSFW :: Maybe Bool
+  , createGuildChannelOptsCategoryId :: Maybe ChannelId
+  , createGuildChannelOptsDefaultThreadUserMessageRateDelay :: Maybe Integer
+  , createGuildChannelOptsFlags :: Maybe ChannelFlags
+  , createGuildChannelOptsDefaultAutoArchive :: Maybe Integer
+  , createGuildChannelOptsPosition :: Maybe Integer }
   -- | Create a voice channel
   | CreateGuildChannelOptsVoice {
     createGuildChannelOptsBitrate :: Maybe Integer
   , createGuildChannelOptsMaxUsers :: Maybe Integer
-  , createGuildChannelOptsCategoryId :: Maybe ChannelId }
+  , createGuildChannelOptsCategoryId :: Maybe ChannelId
+  , createGuildChannelOptsUserMessageRateDelay :: Maybe Integer
+  , createGuildChannelOptsIsNSFW :: Maybe Bool
+  , createGuildChannelOptsRTCRegion :: Maybe T.Text
+  , createGuildChannelOptsVideoQualityMode :: Maybe VideoQualityMode
+  , createGuildChannelOptsPosition :: Maybe Integer
+  , createGuildChannelOptsFlags :: Maybe ChannelFlags }
   -- | Create a forum channel
   | CreateGuildChannelOptsForum {
     createGuildChannelOptsTopic :: Maybe T.Text
@@ -268,7 +287,9 @@ data CreateGuildChannelOpts
   , createGuildChannelOptsDefaultThreadUserMessageRateDelay :: Maybe Integer
   , createGuildChannelOptsDefaultSortOrder :: Maybe ForumSortOrder
   , createGuildChannelOptsDefaultForumLayout :: Maybe ForumLayout
-  , createGuildChannelOptsFlags :: Maybe ChannelFlags }
+  , createGuildChannelOptsFlags :: Maybe ChannelFlags
+  , createGuildChannelOptsPosition :: Maybe Integer
+  , createGuildChannelOptsDefaultAutoArchive :: Maybe Integer }
   -- | Create a media channel
   | CreateGuildChannelOptsMedia {
     createGuildChannelOptsTopic :: Maybe T.Text
@@ -278,9 +299,22 @@ data CreateGuildChannelOpts
   , createGuildChannelOptsDefaultReactionEmoji :: Maybe DefaultReaction
   , createGuildChannelOptsDefaultThreadUserMessageRateDelay :: Maybe Integer
   , createGuildChannelOptsDefaultSortOrder :: Maybe ForumSortOrder
-  , createGuildChannelOptsFlags :: Maybe ChannelFlags }
+  , createGuildChannelOptsFlags :: Maybe ChannelFlags
+  , createGuildChannelOptsPosition :: Maybe Integer
+  , createGuildChannelOptsDefaultAutoArchive :: Maybe Integer }
+  -- | Create a stage channel
+  | CreateGuildChannelOptsStage {
+    createGuildChannelOptsBitrate :: Maybe Integer
+  , createGuildChannelOptsMaxUsers :: Maybe Integer
+  , createGuildChannelOptsUserMessageRateDelay :: Maybe Integer
+  , createGuildChannelOptsIsNSFW :: Maybe Bool
+  , createGuildChannelOptsCategoryId :: Maybe ChannelId
+  , createGuildChannelOptsRTCRegion :: Maybe T.Text
+  , createGuildChannelOptsVideoQualityMode :: Maybe VideoQualityMode
+  , createGuildChannelOptsPosition :: Maybe Integer }
   -- | Create a category
-  | CreateGuildChannelOptsCategory
+  | CreateGuildChannelOptsCategory {
+    createGuildChannelOptsPosition :: Maybe Integer }
   deriving (Show, Read, Eq, Ord)
 
 -- | Converts a channel name, a list of permissions and other channel options into a JSON Value 
@@ -295,14 +329,35 @@ createChannelOptsToJSON name perms opts = objectFromMaybes optsJSON
                           ,"topic" .=? createGuildChannelOptsTopic
                           ,"rate_limit_per_user" .=? createGuildChannelOptsUserMessageRateDelay
                           ,"nsfw" .=? createGuildChannelOptsIsNSFW
-                          ,"parent_id" .=? createGuildChannelOptsCategoryId]
+                          ,"parent_id" .=? createGuildChannelOptsCategoryId
+                          ,"position" .=? createGuildChannelOptsPosition
+                          ,"default_auto_archive_duration" .=? createGuildChannelOptsDefaultAutoArchive
+                          ,"default_thread_rate_limit_per_user" .=? createGuildChannelOptsDefaultThreadUserMessageRateDelay
+                          ,"flags" .=? createGuildChannelOptsFlags]
+    CreateGuildChannelOptsAnnouncement{..} ->
+                          ["name" .== String name
+                          ,"type" .== Number 5
+                          ,"permission_overwrites" .== perms
+                          ,"topic" .=? createGuildChannelOptsTopic
+                          ,"nsfw" .=? createGuildChannelOptsIsNSFW
+                          ,"parent_id" .=? createGuildChannelOptsCategoryId
+                          ,"default_thread_rate_limit_per_user" .=? createGuildChannelOptsDefaultThreadUserMessageRateDelay
+                          ,"flags" .=? createGuildChannelOptsFlags
+                          ,"default_auto_archive_duration" .=? createGuildChannelOptsDefaultAutoArchive
+                          ,"position" .=? createGuildChannelOptsPosition]
     CreateGuildChannelOptsVoice{..} ->
                           ["name" .== String name
                           ,"type" .== Number 2
                           ,"permission_overwrites" .== perms
                           ,"bitrate" .=? createGuildChannelOptsBitrate
                           ,"user_limit" .=? createGuildChannelOptsMaxUsers
-                          ,"parent_id" .=? createGuildChannelOptsCategoryId]
+                          ,"parent_id" .=? createGuildChannelOptsCategoryId
+                          ,"rate_limit_per_user" .=? createGuildChannelOptsUserMessageRateDelay
+                          ,"nsfw" .=? createGuildChannelOptsIsNSFW
+                          ,"rtc_region" .=? createGuildChannelOptsRTCRegion
+                          ,"video_quality_mode" .=? createGuildChannelOptsVideoQualityMode
+                          ,"position" .=? createGuildChannelOptsPosition
+                          ,"flags" .=? createGuildChannelOptsFlags]
     CreateGuildChannelOptsForum{..} ->
                           ["name" .== String name
                           ,"type" .== Number 15
@@ -316,7 +371,9 @@ createChannelOptsToJSON name perms opts = objectFromMaybes optsJSON
                           ,"default_thread_rate_limit_per_user" .=? createGuildChannelOptsDefaultThreadUserMessageRateDelay
                           ,"default_sort_order" .=? createGuildChannelOptsDefaultSortOrder
                           ,"default_forum_layout" .=? createGuildChannelOptsDefaultForumLayout
-                          ,"flags" .=? createGuildChannelOptsFlags]
+                          ,"flags" .=? createGuildChannelOptsFlags
+                          ,"position" .=? createGuildChannelOptsPosition
+                          ,"default_auto_archive_duration" .=? createGuildChannelOptsDefaultAutoArchive]
     CreateGuildChannelOptsMedia{..} ->
                           ["name" .== String name
                           ,"type" .== Number 16
@@ -328,11 +385,26 @@ createChannelOptsToJSON name perms opts = objectFromMaybes optsJSON
                           ,"default_reaction_emoji" .=? createGuildChannelOptsDefaultReactionEmoji
                           ,"default_thread_rate_limit_per_user" .=? createGuildChannelOptsDefaultThreadUserMessageRateDelay
                           ,"default_sort_order" .=? createGuildChannelOptsDefaultSortOrder
-                          ,"flags" .=? createGuildChannelOptsFlags]
-    CreateGuildChannelOptsCategory ->
+                          ,"flags" .=? createGuildChannelOptsFlags
+                          ,"position" .=? createGuildChannelOptsPosition
+                          ,"default_auto_archive_duration" .=? createGuildChannelOptsDefaultAutoArchive]
+    CreateGuildChannelOptsStage{..} ->
+                          ["name" .== String name
+                          ,"type" .== Number 13
+                          ,"permission_overwrites" .== perms
+                          ,"bitrate" .=? createGuildChannelOptsBitrate
+                          ,"user_limit" .=? createGuildChannelOptsMaxUsers
+                          ,"rate_limit_per_user" .=? createGuildChannelOptsUserMessageRateDelay
+                          ,"nsfw" .=? createGuildChannelOptsIsNSFW
+                          ,"parent_id" .=? createGuildChannelOptsCategoryId
+                          ,"rtc_region" .=? createGuildChannelOptsRTCRegion
+                          ,"video_quality_mode" .=? createGuildChannelOptsVideoQualityMode
+                          ,"position" .=? createGuildChannelOptsPosition]
+    CreateGuildChannelOptsCategory{..} ->
                           ["name" .== String name
                           ,"type" .== Number 4
-                          ,"permission_overwrites" .== perms]
+                          ,"permission_overwrites" .== perms
+                          ,"position" .=? createGuildChannelOptsPosition]
 
 
 -- | Options for `ModifyGuild`
