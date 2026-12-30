@@ -37,8 +37,8 @@ data Guild = Guild
       , guildPermissions          :: Maybe T.Text         -- ^ Total permissions for the user in the guild
       , guildAfkId                :: Maybe ChannelId      -- ^ Id of afk channel
       , guildAfkTimeout           :: Integer              -- ^ Afk timeout in seconds
-      , guildWidgetEnabled        :: Maybe Bool           -- ^ Id of embedded channel
-      , guildWidgetChannelId      :: Maybe ChannelId      -- ^ Id of embedded channel
+      , guildWidgetEnabled        :: Maybe Bool           -- ^ Whether the server widget is enabled
+      , guildWidgetChannelId      :: Maybe ChannelId      -- ^ The channel the widget invites to
       , guildVerificationLevel    :: Integer              -- ^ Level of verification
       , guildNotification         :: Integer              -- ^ Level of default notifications
       , guildExplicitFilterLevel  :: Integer              -- ^ Whose media gets scanned
@@ -437,15 +437,20 @@ instance FromJSON IntegrationAccount where
   parseJSON = withObject "IntegrationAccount" $ \o ->
     IntegrationAccount <$> o .: "id" <*> o .: "name"
 
--- | Represents an image to be used in third party sites to link to a discord channel
+-- | Represents the settings for the guild widget. When this is enabled for a guild,
+-- some metadata (online users, voice channels, etc) will be available as a public
+-- unauthenticated API at @https://discord.com/api/guilds/\<guild_id\>/widget.json@.
+-- Additionally Discord will provide a premade @iframe@ that you can embed in a
+-- website, at @https://discord.com/widget?id=\<guild_id\>@.
+-- If a channel ID is configured, the widget will contain an invite link as well.
 data GuildWidget = GuildWidget
       { widgetEnabled :: Bool      -- ^ Whether the widget is enabled
-      , widgetChannelId :: ChannelId -- ^ The widget channel id
+      , widgetChannelId :: Maybe ChannelId -- ^ The widget channel id, 'Nothing' for no invite channel
       } deriving (Show, Read, Eq, Ord)
 
 instance FromJSON GuildWidget where
   parseJSON = withObject "GuildWidget" $ \o ->
-    GuildWidget <$> o .: "enabled" <*> o .: "channel_id"
+    GuildWidget <$> o .: "enabled" <*> o .:? "channel_id"
 
 instance ToJSON GuildWidget where
   toJSON (GuildWidget enabled snowflake) = object

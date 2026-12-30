@@ -584,7 +584,7 @@ guildJsonRequest c = case c of
       Post (guilds /~ guild /: "integrations" /~ integ) (pure R.NoReqBody) mempty
 
   (GetGuildWidget guild) ->
-      Get (guilds /~ guild /: "integrations") mempty
+      Get (guilds /~ guild /: "widget") mempty
 
   (ModifyGuildWidget guild patch) ->
       Patch (guilds /~ guild /: "widget") (pure (R.ReqBodyJson patch)) mempty
